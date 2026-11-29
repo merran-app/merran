@@ -1,5 +1,6 @@
 import { Cancel01Icon, Timer02Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
+import { randomUuid } from "@merran/shared"
 import { Link } from "@tanstack/react-router"
 import * as React from "react"
 import { useTranslation } from "react-i18next"
@@ -115,7 +116,7 @@ export function startTimer(
   change([
     ...timers,
     {
-      id: crypto.randomUUID(),
+      id: randomUuid(),
       label,
       endsAt: Date.now() + seconds * 1000,
       done: false,

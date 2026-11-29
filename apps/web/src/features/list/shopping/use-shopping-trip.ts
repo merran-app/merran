@@ -1,3 +1,4 @@
+import { randomUuid } from "@merran/shared"
 import * as React from "react"
 
 export type ShoppingTrip = {
@@ -70,7 +71,7 @@ export function useShoppingTrip(householdId?: string) {
         setState({
           key,
           trip: {
-            id: crypto.randomUUID(),
+            id: randomUuid(),
             startedAt: new Date().toISOString(),
             listId,
             store: "",

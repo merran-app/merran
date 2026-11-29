@@ -5,6 +5,7 @@ import {
   File02Icon,
 } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
+import { randomUuid } from "@merran/shared"
 import * as React from "react"
 import { useTranslation } from "react-i18next"
 
@@ -77,7 +78,7 @@ export function FromPhotos({
         const pdf = file.type === "application/pdf"
         const blob = pdf ? file : await shrinkPhoto(file, MAX_SIDE)
         return {
-          id: crypto.randomUUID(),
+          id: randomUuid(),
           blob,
           url: URL.createObjectURL(blob),
           pdf,

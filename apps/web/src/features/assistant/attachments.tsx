@@ -4,6 +4,7 @@ import {
   File02Icon,
 } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
+import { randomUuid } from "@merran/shared"
 import type { FileUIPart } from "ai"
 import * as React from "react"
 import { useTranslation } from "react-i18next"
@@ -133,7 +134,7 @@ export function useAttachments() {
         continue
       }
       const blob = pdf ? file : await shrinkPhoto(file, MAX_SIDE)
-      const key = crypto.randomUUID()
+      const key = randomUuid()
       setFiles((now) => [
         ...now,
         {

@@ -1,3 +1,4 @@
+import { randomUuid } from "@merran/shared"
 import createClient from "openapi-fetch"
 import type { components, paths } from "./schema"
 
@@ -11,7 +12,7 @@ export const api = createClient<paths>({ baseUrl: "/" })
  * This tab, as the server knows it: sent with every change, so live
  * updates tell the person's other devices and tabs, not this one.
  */
-export const CLIENT_ID = crypto.randomUUID()
+export const CLIENT_ID = randomUuid()
 
 api.use({
   onRequest({ request }) {
