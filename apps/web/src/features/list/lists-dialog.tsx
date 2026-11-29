@@ -1,5 +1,6 @@
 import { Add01Icon, Delete02Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
+import { randomUuid } from "@merran/shared"
 import { useQueryClient } from "@tanstack/react-query"
 import * as React from "react"
 import { useTranslation } from "react-i18next"
@@ -93,7 +94,7 @@ function ListsEditor({
 
   function blank(): Draft {
     return {
-      key: crypto.randomUUID(),
+      key: randomUuid(),
       id: null,
       main: false,
       name: "",

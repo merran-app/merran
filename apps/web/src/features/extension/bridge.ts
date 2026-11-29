@@ -1,8 +1,9 @@
-import type {
-  ExtensionCalls,
-  ExtensionCommand,
-  ExtensionMessage,
-  ExtensionStatus,
+import {
+  randomUuid,
+  type ExtensionCalls,
+  type ExtensionCommand,
+  type ExtensionMessage,
+  type ExtensionStatus,
 } from "@merran/shared"
 import * as React from "react"
 
@@ -36,7 +37,6 @@ export class ExtensionError extends Error {
 let extension: Extension = { state: "looking" }
 const listeners = new Set<() => void>()
 const waiting = new Map<string, (answer: unknown) => void>()
-let calls = 0
 
 function set(next: Extension) {
   extension = next
@@ -66,9 +66,7 @@ export function callExtension<C extends ExtensionCommand>(
   args: ExtensionCalls[C]["args"],
   waitMs = 5000
 ): Promise<ExtensionCalls[C]["answer"] | null> {
-  // Not crypto.randomUUID: a Merran on plain http by a home network name
-  // isn't a secure page, and doesn't have it.
-  const id = `${Date.now().toString(36)}-${(calls++).toString(36)}-${Math.random().toString(36).slice(2)}`
+  const id = randomUuid()
   return new Promise((resolve) => {
     const timer = setTimeout(() => {
       waiting.delete(id)
