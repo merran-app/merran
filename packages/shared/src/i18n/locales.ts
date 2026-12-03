@@ -13,6 +13,7 @@ export type LocaleInfo = {
 
 export const LOCALES = [
   { code: "en", name: "English", dir: "ltr" },
+  { code: "de", name: "Deutsch", dir: "ltr" },
 ] as const satisfies readonly LocaleInfo[]
 
 export type Locale = (typeof LOCALES)[number]["code"]
