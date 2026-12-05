@@ -34244,7 +34244,15 @@ export interface operations {
     };
     oidcCallback: {
         parameters: {
-            query?: never;
+            query?: {
+                code?: string;
+                error?: string;
+                device_id?: string;
+                error_description?: string;
+                state?: string;
+                user?: string;
+                iss?: string;
+            };
             header?: never;
             path: {
                 id: string;
@@ -37203,7 +37211,10 @@ export interface operations {
     };
     getSession: {
         parameters: {
-            query?: never;
+            query?: {
+                disableCookieCache?: boolean;
+                disableRefresh?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
