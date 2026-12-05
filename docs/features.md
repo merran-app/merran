@@ -101,7 +101,7 @@ Keep this page current: when a feature is built, changed, planned or dropped, up
 | Kitchen timers from the steps | Key | Built | |
 | Screen stays on, and your place is kept | Detail | Built | |
 | Random celebrations when shopping or cooking is finished | Detail | Built | Available in alpha.4: falling showers of confetti, stars or petals after successful list completion/clearing and marking a meal made or cooked; respects reduced motion ([decision](shopping-and-planning-feedback.md#completion-celebrations)) |
-| Hands-free: steps read aloud, voice commands | Key | Built | Uses the device's voice |
+| Hands-free: steps read aloud, voice commands | Key | Built | Uses the device's voice. Commands in English and German, since December 5, 2026 |
 | A better server voice (Kokoro or OpenAI) | Detail | Built | Module; each step read once and kept; the device's own voice when it can't |
 | Swap an ingredient you're out of | Key | Built | AI; for this time or saved to the recipe, with the steps rewritten to match, in cook view too |
 | Turn a cooking note into a suggested edit | Detail | Built | AI |
@@ -215,7 +215,7 @@ Keep this page current: when a feature is built, changed, planned or dropped, up
 | Works offline: recipes you've opened, this week's plan, the list | Key | Planned | |
 | Guided tours, ⓘ explanations, a glossary and a Help menu | Key | Built | Available in alpha.4: core-page Driver.js tours start on first visit with remembered skip/disable choices; assistant orientation, Help replay and contextual explanations share the public glossary. In alpha.5, replay waits for Help's mobile drawer to finish closing; real-device acceptance remains ([onboarding.md](onboarding.md#3-driverjs-and-help)) |
 | Choose your language | Key | Built | Settings → Profile → Language, saved per person, with Match my browser by default. Shows once a second language exists |
-| Translations, with units, aisles, stores and currency by country | Key | Planned | Groundwork built November 9, 2026: one list of languages, locales loaded on demand, the Language setting, and a completeness check in CI. No translations yet. The layout mirrors for right-to-left languages, since November 9, 2026 |
+| Translations, with units, aisles, stores and currency by country | Key | Planned | Groundwork built November 9, 2026: one list of languages, locales loaded on demand, the Language setting, and a completeness check in CI. German, the first translation, contributed December 5, 2026. The layout mirrors for right-to-left languages, since November 9, 2026 |
 
 ## For developers and integrations
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest"
-import { parseCookCommand } from "./commands.ts"
+import { listeningLanguage, parseCookCommand } from "./commands.ts"
 import { forSpeech } from "./speech.ts"
 import { goodVoices, voiceLabel, voiceScore } from "./voices.ts"
 
@@ -56,8 +56,83 @@ describe("cooking commands", () => {
     })
   })
 
+  test("set timers with a decimal point", () => {
+    expect(parseCookCommand("timer for 2.5 minutes")).toMatchObject({
+      seconds: 150,
+    })
+  })
+
   test("fall back to English in a language without its own words yet", () => {
     expect(parseCookCommand("next", "fr-FR")).toEqual({ kind: "next" })
+  })
+})
+
+describe("the language to listen in", () => {
+  test("is the reading language when it has its own commands", () => {
+    expect(listeningLanguage("de-AT")).toBe("de-AT")
+    expect(listeningLanguage("en-GB")).toBe("en-GB")
+  })
+
+  test("is English when the language has no commands yet", () => {
+    expect(listeningLanguage("fr-FR")).toBe("en")
+  })
+})
+
+describe("cooking commands in German", () => {
+  const german = (said: string) => parseCookCommand(said, "de-DE")
+
+  test("are read with or without filler", () => {
+    expect(german("Weiter")).toEqual({ kind: "next" })
+    expect(german("okay nächster Schritt bitte")).toEqual({ kind: "next" })
+    expect(german("Merran, zurück.")).toEqual({ kind: "back" })
+    expect(german("noch mal")).toEqual({ kind: "repeat" })
+    expect(german("Lies vor")).toEqual({ kind: "repeat" })
+    expect(german("Was brauche ich?")).toEqual({ kind: "ingredients" })
+    expect(german("Stopp")).toEqual({ kind: "stop" })
+    expect(german("Ich bin fertig")).toEqual({ kind: "done" })
+    expect(german("Timer starten")).toEqual({ kind: "stepTimer" })
+  })
+
+  test("aren't heard in talk that happens to have a command word", () => {
+    expect(german("was gibt es als nächstes zum Abendessen")).toBeNull()
+    expect(german("ich bin gleich zurück")).toBeNull()
+  })
+
+  test("set timers, in digits or words", () => {
+    expect(german("stell einen Timer auf 10 Minuten")).toEqual({
+      kind: "timer",
+      seconds: 600,
+    })
+    expect(german("Timer auf zehn Minuten stellen")).toMatchObject({
+      seconds: 600,
+    })
+    expect(german("fünf Minuten Timer")).toMatchObject({ seconds: 300 })
+    expect(german("Timer 90 Sekunden")).toMatchObject({ seconds: 90 })
+    expect(german("Timer für fünfundzwanzig Minuten")).toMatchObject({
+      seconds: 1500,
+    })
+    expect(german("Timer für 2,5 Minuten")).toMatchObject({ seconds: 150 })
+    expect(german("Timer für eine halbe Stunde")).toMatchObject({
+      seconds: 1800,
+    })
+    expect(german("eine Stunde Timer")).toMatchObject({ seconds: 3600 })
+    expect(german("10 Minuten")).toBeNull()
+    expect(german("Timer für 30 Stunden")).toBeNull()
+  })
+
+  test("ask how much of something", () => {
+    expect(german("wie viel Knoblauch")).toEqual({
+      kind: "howMuch",
+      food: "knoblauch",
+    })
+    expect(german("Wie viele Eier brauche ich?")).toEqual({
+      kind: "howMuch",
+      food: "eier",
+    })
+    expect(german("wie viel von der Butter noch mal")).toEqual({
+      kind: "howMuch",
+      food: "butter",
+    })
   })
 })
 

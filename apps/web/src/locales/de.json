@@ -471,7 +471,7 @@
         "description_one": "{{count}} Person.",
         "description_other": "{{count}} Personen.",
         "you": "Du",
-        "joined": "Beigetreten am {{date}}",
+        "joined": "Seit {{date}}",
         "role": "Rolle von {{name}}",
         "roleChanged": "Die Rolle von {{name}} wurde geändert.",
         "remove": "{{name}} entfernen",
@@ -714,7 +714,7 @@
             "waiting": "Ein Vorschlag aus einer KI-App oder eine aus einer Kochnotiz abgeleitete Änderung."
           },
           "cooking": {
-            "started": "Jemand verlässt in der Kochansicht den Bereich „Vorbereiten“.",
+            "started": "Jemand verlässt in der Kochansicht den Bereich „Vorbereitung“.",
             "ended": "Das Kochen ist abgeschlossen, jemand verlässt die Kochansicht nach Ablauf aller Timer oder es gibt 30 Minuten lang keine Rückmeldung."
           },
           "timer": {
@@ -1702,7 +1702,7 @@
       "label": "Mengeneinheiten",
       "written": "Wie im Rezept",
       "metric": "Metrisch",
-      "us": "US-Einheiten"
+      "us": "US"
     },
     "fields": {
       "name": "Name",
@@ -2336,21 +2336,21 @@
       "title": "Freihandmodus: Zubereitungsschritte vorlesen lassen und die App per Sprachbefehl steuern",
       "listening": "Hört zu",
       "heard": "Gehört: „{{said}}“",
-      "hint": "Sag „next“, „back“, „read it“, „ingredients“, „timer for 10 minutes“ oder „how much garlic“.",
+      "hint": "Sag „weiter“, „zurück“, „noch mal“, „Zutaten“, „Timer auf 10 Minuten“ oder „wie viel Knoblauch“.",
       "denied": "Der Freihandmodus braucht Zugriff auf dein Mikrofon. Erlaube den Zugriff für diese Website in den Einstellungen deines Browsers."
     },
     "voice": {
-      "getReady_one": "Mach dich bereit. Stell {{count}} Zutat bereit. Sag „ingredients“, um sie dir vorlesen zu lassen, oder „next“, um anzufangen.",
-      "getReady_other": "Mach dich bereit. Stell {{count}} Zutaten bereit. Sag „ingredients“, um sie dir vorlesen zu lassen, oder „next“, um anzufangen.",
+      "getReady_one": "Mach dich bereit. Stell {{count}} Zutat bereit. Sag „Zutaten“, um sie dir vorlesen zu lassen, oder „weiter“, um anzufangen.",
+      "getReady_other": "Mach dich bereit. Stell {{count}} Zutaten bereit. Sag „Zutaten“, um sie dir vorlesen zu lassen, oder „weiter“, um anzufangen.",
       "step": "Zubereitungsschritt {{number}}. {{text}}",
       "noSteps": "Dieses Rezept hat noch keine Zubereitungsschritte.",
-      "lastStep": "Das war der letzte Zubereitungsschritt. Sag „done“, wenn du fertig bist.",
+      "lastStep": "Das war der letzte Zubereitungsschritt. Sag „fertig“, wenn du so weit bist.",
       "atStart": "Du bist am Anfang.",
       "youNeed": "Du brauchst: {{list}}.",
       "forThisStep": "Für diesen Zubereitungsschritt: {{list}}.",
       "noneInStep": "Für diesen Zubereitungsschritt brauchst du keine der Zutaten.",
       "timerSet": "Der Timer ist auf {{duration}} gestellt.",
-      "noTimeInStep": "Für diesen Zubereitungsschritt ist keine Zeit angegeben. Sag „timer for 10 minutes“.",
+      "noTimeInStep": "Für diesen Zubereitungsschritt ist keine Zeit angegeben. Sag „Timer auf 10 Minuten“.",
       "cantFind": "Ich finde {{food}} in diesem Rezept nicht.",
       "label": "Stimme",
       "best": "Beste Wahl auf diesem Gerät",
@@ -2738,7 +2738,7 @@
     "title": "Einkaufsliste senden",
     "titleFor": "{{list}} senden",
     "description": "Jeder Eintrag geht an das Geschäft, bei dem du ein Produkt dafür ausgewählt hast. Für die übrigen Einträge wählst du ein Geschäft aus. Prüfe und sende dann die Einträge für jedes Geschäft einzeln.",
-    "noStores": "Merran kann deine Einkaufsliste noch an kein Geschäft senden. Richte dein Kroger-Geschäft in den Einstellungen unter „Einkaufen und Geschäfte“ ein oder bitte den Server-Admin, Walmart zu aktivieren.",
+    "noStores": "Merran kann deine Einkaufsliste noch an kein Geschäft senden. Richte dein Kroger-Geschäft in den Einstellungen unter „Einkauf und Geschäfte“ ein oder bitte den Server-Admin, Walmart zu aktivieren.",
     "nothing": "Von dieser Einkaufsliste musst du nichts mehr besorgen.",
     "restTitle_one": "Für {{count}} Eintrag ist noch kein Produkt in einem Geschäft ausgewählt",
     "restTitle_other": "Für {{count}} Einträge ist noch kein Produkt in einem Geschäft ausgewählt",
@@ -2862,7 +2862,7 @@
         "check": "Walmart möchte prüfen, ob du ein Mensch bist. Schließ die Prüfung im Walmart-Tab ab und mach dann weiter.",
         "failed": "Das hat nicht geklappt. Versuch es noch einmal.",
         "searchCheck": "Walmart möchte prüfen, ob du ein Mensch bist. Schließ die Prüfung im Walmart-Tab ab und such dann erneut.",
-        "searchSetup": "Für die Suche bei Walmart muss Merrans Browser-Erweiterung in diesem Browser eingerichtet und mit diesem Haushalt verbunden sein. Wähle erst „Senden“ und dann „Walmart-Auswahl prüfen“, um die Einrichtung Schritt für Schritt durchzugehen."
+        "searchSetup": "Für die Suche bei Walmart muss Merrans Browser-Erweiterung in diesem Browser eingerichtet und mit diesem Haushalt verbunden sein. Wähle erst „Senden“ und dann „Einträge für Walmart prüfen“, um die Einrichtung Schritt für Schritt durchzugehen."
       },
       "job": {
         "starting": "Walmart wird geöffnet…",
@@ -3431,7 +3431,7 @@
       "save": "Speichern",
       "saved": "Gespeichert.",
       "addressHint": "Ein Modell im eigenen Netzwerk, etwa über Ollama, fügt der Serverbetreiber hinzu. Danach erscheint es unten in der Modellliste.",
-      "addressHintAdmin": "Die Adresse eines Modells in deinem eigenen Netzwerk, etwa Ollama, trägst du unter <link>Einstellungen → KI → Gesamter Server</link> ein. Haushalte mit Zugriff auf die Schlüssel des Servers können das Modell dann unten auswählen.",
+      "addressHintAdmin": "Die Adresse eines Modells in deinem eigenen Netzwerk, etwa Ollama, trägst du unter <link>Einstellungen → KI → Für den ganzen Server</link> ein. Haushalte mit Zugriff auf die Schlüssel des Servers können das Modell dann unten auswählen.",
       "autoTidy": "Neue Rezepte optimieren",
       "autoTidyHint": "Jedes Rezept, das du importierst, wird im Hintergrund optimiert. Die KI-Vorschläge findest du unter „Prüfen“."
     },
@@ -3662,7 +3662,7 @@
       "description": "Sammlungen mit beliebten Rezepten für den Einstieg. Jede beginnt mit ein paar ausgewählten Klassikern und wächst automatisch, wenn Rezept-Websites neue Rezepte veröffentlichen. Rezepte, die für deinen Haushalt nicht zum Essen geeignet sind, bleiben außen vor.",
       "none": "Noch keine Sammlungen",
       "filling": "Merran durchsucht gerade Rezept-Websites nach Rezepten für die Sammlungen. Schau in ein paar Minuten noch mal vorbei.",
-      "off": "Rezept-Websites sind auf diesem Server deaktiviert. Deshalb bleiben die Sammlungen leer. Der Server-Admin kann Rezept-Websites unter „Einstellungen“ → „Import und Export“ → „Gesamter Server“ aktivieren.",
+      "off": "Rezept-Websites sind auf diesem Server deaktiviert. Deshalb bleiben die Sammlungen leer. Der Server-Admin kann Rezept-Websites unter „Einstellungen“ → „Import und Export“ → „Für den ganzen Server“ aktivieren.",
       "count_one": "{{count}} Rezept",
       "count_other": "{{count}} Rezepte",
       "countNew_one": "{{count}} Rezept, davon {{new}} neu für dich",
@@ -3681,7 +3681,7 @@
       "description": "Folge den Rezept-Websites, die du magst. Ihre neuesten Rezepte erscheinen hier sowie unter „Rezepte“ und „Heute“. Du kannst sie direkt importieren.",
       "none": "Du folgst noch keiner Website",
       "noneHint": "Folge einer der vorgeschlagenen Websites oder füge die Adresse einer beliebigen Rezept-Website ein.",
-      "off": "Rezept-Websites sind auf diesem Server deaktiviert. Der Server-Admin kann sie unter „Einstellungen“ → „Import und Export“ → „Gesamter Server“ aktivieren.",
+      "off": "Rezept-Websites sind auf diesem Server deaktiviert. Der Server-Admin kann sie unter „Einstellungen“ → „Import und Export“ → „Für den ganzen Server“ aktivieren.",
       "filter": "Website auswählen",
       "all": "Alle",
       "reading": "Merran liest die Website zum ersten Mal ein…",
@@ -3751,7 +3751,7 @@
         "title": "Mit dieser Merran-Instanz verbinden",
         "text": "Klicke in der Symbolleiste deines Browsers auf das Merran-Symbol (eventuell findest du es im Menü mit dem Puzzleteil) und gib diese Adresse ein. Merran öffnet sich und bittet dich um Zustimmung. Danach wird der Schritt automatisch abgehakt.",
         "address": "Adresse dieser Merran-Instanz",
-        "other": "Die Browser-Erweiterung ist mit {{households}} verbunden, nicht mit {{household}}. Klicke in der Symbolleiste auf das Merran-Symbol und dann auf „Haushalt hinzufügen“."
+        "other": "Die Browser-Erweiterung ist mit {{households}} verbunden, nicht mit {{household}}. Klicke in der Symbolleiste auf das Merran-Symbol und dann auf „Add a household“."
       },
       "stuck": {
         "title": "Alles erledigt, aber das Häkchen fehlt?",
@@ -3796,7 +3796,7 @@
       "aiHint": "Wähle einen Anbieter und erfahre, wer je nach verwendetem API-Schlüssel die Kosten trägt.",
       "httpsHint": "Richte HTTPS und den Fernzugriff ein und installiere Merran.",
       "server": "Für deinen Server",
-      "serverHint": "Updates, E-Mail und Hintergrundaufgaben. Alles Weitere findest du auf der jeweiligen Seite im Bereich „Gesamter Server“.",
+      "serverHint": "Updates, E-Mail und Hintergrundaufgaben. Alles Weitere findest du auf der jeweiligen Seite im Bereich „Für den ganzen Server“.",
       "backupsHint": "Sichere deine Daten und erfahre, wie du sie wiederherstellst."
     },
     "steps": {
@@ -3880,7 +3880,7 @@
         "navigation": "Hier wechselst du zwischen „Heute“, „Rezepte“, „Speiseplan“, „Einkaufsliste“ und „Vorrat“. Auf dem Handy findest du diese Bereiche unten in der Navigation.",
         "help": "In der Hilfe kannst du diese Tour erneut starten, „Erste Schritte“ wieder anzeigen oder einen Begriff aus Merran nachschlagen.",
         "assistant": "Du kannst Merran auch ohne Assistenten nutzen. Er kann dir Änderungen vorschlagen, die du vor dem Übernehmen prüfst. Für seine KI-Anfragen verwendet er einen dafür zugelassenen API-Schlüssel.",
-        "server-settings": "Als Server-Admin siehst du zusätzlich die Seite „Server“ und auf Seiten wie „KI“ und „Einkauf und Geschäfte“ den Schalter „Gesamter Server“. Änderungen in diesem Modus gelten für alle Haushalte."
+        "server-settings": "Als Server-Admin siehst du zusätzlich die Seite „Server“ und auf Seiten wie „KI“ und „Einkauf und Geschäfte“ den Schalter „Für den ganzen Server“. Änderungen in diesem Modus gelten für alle Haushalte."
       },
       "today": {
         "title": "Heute",

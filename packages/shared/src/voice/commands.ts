@@ -112,11 +112,136 @@ const ENGLISH: CommandWords = {
     /^how (?:much|many)(?: of(?: the)?| the)? (.+?)(?: (?:do|should|did) i (?:need|use|add|put in))?(?: again)?$/,
 }
 
+const GERMAN_NUMBERS: Record<string, number> = {
+  ein: 1,
+  eine: 1,
+  einen: 1,
+  einer: 1,
+  eins: 1,
+  zwei: 2,
+  drei: 3,
+  vier: 4,
+  fünf: 5,
+  sechs: 6,
+  sieben: 7,
+  acht: 8,
+  neun: 9,
+  zehn: 10,
+  elf: 11,
+  zwölf: 12,
+  dreizehn: 13,
+  vierzehn: 14,
+  fünfzehn: 15,
+  sechzehn: 16,
+  siebzehn: 17,
+  achtzehn: 18,
+  neunzehn: 19,
+  zwanzig: 20,
+  dreißig: 30,
+  vierzig: 40,
+  fünfzig: 50,
+  sechzig: 60,
+  neunzig: 90,
+  anderthalb: 1.5,
+  eineinhalb: 1.5,
+}
+
+/**
+ * "10", "zehn", "fünfundzwanzig", "2,5" → a number, or null. German writes
+ * the ones before the tens, joined by "und", in one word.
+ */
+function germanNumber(words: string) {
+  const trimmed = words.trim()
+  if (/^\d+([.,]\d+)?$/.test(trimmed)) return Number(trimmed.replace(",", "."))
+  let total = 0
+  for (const word of trimmed.split(/[\s-]+/)) {
+    if (word === "und") continue
+    for (const part of word.split("und")) {
+      const value = GERMAN_NUMBERS[part]
+      if (value === undefined) return null
+      total += value
+    }
+  }
+  return total || null
+}
+
+const GERMAN_UNITS: Record<string, number> = {
+  sekunde: 1,
+  sekunden: 1,
+  sek: 1,
+  minute: 60,
+  minuten: 60,
+  min: 60,
+  stunde: 3600,
+  stunden: 3600,
+}
+
+const GERMAN: CommandWords = {
+  filler:
+    /^(?:(?:ok(?:ay)?|hey|hallo|also|äh+m?|hm+|bitte|merran)\s+)+|\s+(?:bitte|danke(?: schön)?)$/g,
+  phrases: [
+    [
+      "next",
+      /^(?:weiter|nächster|nächster schritt|der nächste schritt|mach weiter|weitermachen|vorwärts)$/,
+    ],
+    [
+      "back",
+      /^(?:zurück|geh zurück|schritt zurück|einen schritt zurück|vorheriger schritt|voriger schritt|letzter schritt)$/,
+    ],
+    [
+      "repeat",
+      /^(?:wiederholen|wiederhole|wiederhol das|noch mal|nochmal|noch einmal|sag das noch mal|sag es noch mal|lies vor|lies es vor|lies das vor|vorlesen|lies (?:den )?schritt vor|was war das)$/,
+    ],
+    [
+      "ingredients",
+      /^(?:zutaten|die zutaten|welche zutaten|was brauche ich|was brauch ich|lies (?:die )?zutaten vor|zutaten vorlesen)$/,
+    ],
+    [
+      "stop",
+      /^(?:stopp|stop|ruhe|still|sei still|ps+t|hör auf|aufhören|hör auf zu lesen|nicht mehr vorlesen)$/,
+    ],
+    [
+      "done",
+      /^(?:fertig|ich bin fertig|alles fertig|erledigt|fertig gekocht)$/,
+    ],
+    [
+      "stepTimer",
+      /^(?:(?:starte|start|stell|stelle) (?:den )?timer|(?:den )?timer (?:starten|stellen))$/,
+    ],
+  ],
+  timer: (text) => {
+    if (!/\btimer\b/.test(text)) return null
+    // "stell einen Timer auf eine halbe Stunde", "Timer für eine Viertelstunde"
+    if (/\bhalbe stunde\b/.test(text)) return 1800
+    if (/\bviertelstunde\b/.test(text)) return 900
+    // "stell einen Timer auf 10 Minuten", "Timer auf zehn Minuten stellen",
+    // "fünf Minuten Timer". German puts the verb last as often as first.
+    const match = text.match(
+      /^(?:(?:stell|stelle|starte|start) )?(?:einen |den )?(?:timer (?:auf |für )?)?([\p{L}\d.,\s-]+?) (sekunden?|sek|minuten?|min|stunden?) ?(?:timer)?(?: stellen| starten)?$/u
+    )
+    if (!match) return null
+    const amount = germanNumber(match[1]!)
+    const seconds = amount ? Math.round(amount * GERMAN_UNITS[match[2]!]!) : 0
+    return seconds > 0 && seconds <= MOST_SECONDS ? seconds : null
+  },
+  howMuch:
+    /^wie ?viele?(?: von(?: der| dem| den)?)? (.+?)(?: (?:brauche|brauch|nehme|nehm) ich)?(?: (?:noch mal|nochmal|noch einmal))?$/,
+}
+
 /** Command words by language. A language Merran is translated into adds its own. */
-const LANGUAGES: Record<string, CommandWords> = { en: ENGLISH }
+const LANGUAGES: Record<string, CommandWords> = { en: ENGLISH, de: GERMAN }
 
 const baseLanguage = (language: string) =>
   language.toLowerCase().split(/[-_]/)[0]!
+
+/**
+ * The language to listen for commands in: the one Merran reads in when it
+ * has commands in it, else English, which those commands fall back to. A
+ * French recognizer wouldn't hear "next" well.
+ */
+export function listeningLanguage(language: string) {
+  return LANGUAGES[baseLanguage(language)] ? language : "en"
+}
 
 /**
  * Reads what was said while cooking. Whole phrases only ("next", "go back",
@@ -130,7 +255,9 @@ export function parseCookCommand(
   const words = LANGUAGES[baseLanguage(language)] ?? ENGLISH
   const text = said
     .toLowerCase()
-    .replace(/[.,!?;:"]/g, "")
+    // A point or comma between digits is a decimal ("2.5", "2,5"), not
+    // punctuation, so it stays.
+    .replace(/(?<!\d)[.,]|[.,](?!\d)|[!?;:"]/g, "")
     .replace(/\s+/g, " ")
     .trim()
     .replace(words.filler, "")

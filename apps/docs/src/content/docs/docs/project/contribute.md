@@ -75,6 +75,8 @@ Strings that change with a number have a form for each plural category, such as 
 
 Reviewers check the structure: the check passes and nothing else changes. The wording is trusted to people who speak the language.
 
+Hands-free cooking listens in the person's language, so a language can also have its own voice commands, with tests, in `packages/shared/src/voice/commands.ts`, as German does. Until it has them, people say the English commands, so its strings that name a command should quote the English words.
+
 A right-to-left language, such as Arabic or Hebrew, gets a mirrored layout from its `rtl` direction: the sidebar moves to the right, and arrows point the other way.
 
 When Merran reaches 1.0, translations move to Weblate, and these files are kept up to date from there.
