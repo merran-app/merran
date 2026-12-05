@@ -67,6 +67,8 @@ If Merran can't be reached, cooking carries on as usual and nothing is sent late
 
 **Expected result:** supported commands navigate the recipe or control cooking actions, and steps can be read aloud. Listening pauses while Merran speaks. This is a set of cooking commands, not a general-purpose AI conversation.
 
+Merran listens in the language it shows you. In German, say „weiter“, „zurück“, „noch mal“, „Zutaten“, „Timer auf 10 Minuten“ or „wie viel Knoblauch“; the hint in cook view lists them.
+
 Browser speech recognition and device speech synthesis are required for hands-free operation. Recognition may use the browser vendor's online service; this is not a guarantee of offline or fully local voice processing. Microphone access may require HTTPS or a trusted local context.
 
 The optional server voice module can read using a configured Kokoro service or OpenAI. Device voices do not require an AI provider key; Kokoro requires its service to be configured, while OpenAI reading requires a usable OpenAI key and incurs provider charges. Server voice failure can fall back to a device voice. A server voice does not add speech recognition to a browser that lacks it.

@@ -15,7 +15,7 @@ It's a full rewrite of the app that was called Mise and then Nourvio, which thes
 - **A real API,** documented and versioned, with API keys that say what they can do. The web app and the browser extension use the same one. Planned webhooks will tell other tools (Home Assistant, n8n) when things change, and an MCP server will let Claude Desktop, Claude Code and other AI apps work with a household's recipes, plan and list.
 - **Nothing leaves the server unless the server admin turned it on.** Telemetry is opt-in and shows exactly what it sends; error tracking goes to the operator's own Sentry-compatible service, if any.
 - **New people are shown around:** a short guided tour of each page, and an explanation a tap away for every Merran term.
-- **Built for contributors and translators** from the first line: adapters for stores, importers and AI providers, localization infrastructure with English currently bundled, one-command setup with sample data and a fake AI.
+- **Built for contributors and translators** from the first line: adapters for stores, importers and AI providers, localization infrastructure with English and German, one-command setup with sample data and a fake AI.
 
 ## Principles
 

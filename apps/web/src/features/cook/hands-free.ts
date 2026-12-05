@@ -1,4 +1,9 @@
-import { forSpeech, parseCookCommand, type CookCommand } from "@merran/shared"
+import {
+  forSpeech,
+  listeningLanguage,
+  parseCookCommand,
+  type CookCommand,
+} from "@merran/shared"
 import * as React from "react"
 
 import {
@@ -98,7 +103,9 @@ export function useHandsFree({
     if (!enabled) return
     const Recognizer = recognitionClass()
     if (!Recognizer) return
-    const language = readingLanguage()
+    // Commands are heard in a language Merran has them in, which may not be
+    // the one it reads in.
+    const language = listeningLanguage(readingLanguage())
     const recognizer = new Recognizer()
     recognizer.continuous = true
     recognizer.interimResults = false
