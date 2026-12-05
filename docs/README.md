@@ -4,7 +4,7 @@ Merran is a self-hosted meal planner for households, with an AI cooking assistan
 
 It's a full rewrite of the app that was called Mise and then Nourvio, which these docs call the REFERENCE app. That app was a place to try ideas out, and most of them worked; Merran builds them again, properly, as an open-source project anyone can run. It sat in `apps/REFERENCE/` while Merran was built, and was removed once Merran had everything it did (it's in the repo's history before 0.1.0-alpha.1).
 
-**Status:** alpha. Everything the REFERENCE app did is built, with much of the new work; the current release is 0.1.0-alpha.4, and 0.1.0 comes once the rest of [scope.md](scope.md) is done.
+**Status:** alpha. Everything the REFERENCE app did is built, with much of the new work; the current release is 0.1.0-alpha.10. A beta comes once 0.1's features are in, and 0.1.0 after it ([scope.md](scope.md#phase-7-beta-then-01)).
 
 ## What's different this time
 
@@ -98,6 +98,7 @@ Decided with the user on October 15, 2026, from the plan's open questions:
 | The database | SQLite or Postgres, like Mealie, with SQLite the default |
 | The schema | Defined in TypeScript, not SQL |
 | Showing new people around | Guided tours with driver.js |
+| From the alphas to 0.1 | A beta once 0.1's features are in, then 0.1.0 | Decided December 5, 2026: the beta is the line between adding features and only fixing them, with backups before migrations and tested upgrades first ([scope.md](scope.md#phase-7-beta-then-01)) |
 
 ## Open questions
 
