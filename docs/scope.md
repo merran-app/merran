@@ -53,7 +53,7 @@ Possible duplicates, decided November 9, 2026: two recipes may be the same one w
 | Several links at once | M14 | Core | Runs on the job runner |
 | Text, photos, pages without recipe data | M1 | AI | Works with any model that can read images |
 | Video links | M1 | Module | |
-| Imports in your language | New | With translations (0.1) | **A setting** in Settings, Profile: AI imports are written in the person's language, translated, with the original language in the notes. Until then a recipe keeps the language it was written in |
+| Imports in your language | New | **Later** (moved December 5, 2026) | **A setting** in Settings, Profile: AI imports are written in the person's language, translated, with the original language in the notes. Until then a recipe keeps the language it was written in |
 | Mealie import | M1 | Core | **Also from a Mealie backup file,** so the server needn't reach Mealie |
 | Paprika and schema.org imports | New | Core | |
 | Tandoor import | New | **Later** | |
@@ -113,8 +113,8 @@ Possible duplicates, decided November 9, 2026: two recipes may be the same one w
 | **Belonging to more than one household, with a switcher** | New | Core | See [platform.md](platform.md#more-than-one-household) |
 | The assistant: chat with tools, proposals, page context, saved chats | M2, M7 | AI | Any provider with tools |
 | **The install button** | Planned (M12) | Core | New |
-| **Notifications and prep reminders** (thawing, marinating, time to start cooking) | Planned (M12) | Module | New. Prep found by rules, and by the small AI model when there is one |
-| **Working offline** (recipes opened, this week's plan, the list) | Planned (M17) | Core | New |
+| **Notifications and prep reminders** (thawing, marinating, time to start cooking) | Planned (M12) | **Later** (moved December 5, 2026), as a module | New. Prep found by rules, and by the small AI model when there is one |
+| **Working offline** (recipes opened, this week's plan, the list) | Planned (M17) | **Later** (moved December 5, 2026) | New |
 | **Webhooks** | Later, maybe | Core | New. See [platform.md](platform.md#webhooks) |
 | **MCP server** | Dropped in REFERENCE | Core | New, now that API keys exist. See [platform.md](platform.md#mcp-server) |
 | Update badge | Built | Core | From GitHub releases |
@@ -136,7 +136,7 @@ Possible duplicates, decided November 9, 2026: two recipes may be the same one w
 
 ## Build order
 
-Each phase ends with something that runs and can be tried, on `edge` images. 0.1 is released when all of them are done.
+Each phase ends with something that runs and can be tried, on `edge` images. 0.1 is released when all of them are done, with a beta first once the features are in ([Phase 7](#phase-7-beta-then-01), decided December 5, 2026).
 
 ### Phase 0: Foundation
 
@@ -223,19 +223,63 @@ In this order:
 
 **Done when:** at 8 a.m. a phone says to take the chicken out for tonight, the list works in a store with no signal and catches up after, Home Assistant hears about a change to the list, and Claude Desktop adds milk to the list.
 
-### Phase 7: Release 0.1
+December 5, 2026: webhooks and the MCP server are built; notifications and prep reminders, and working offline, moved to after 0.1 with the beta gate ([Phase 7](#the-beta-gate)).
 
-- The telemetry question after setup, and the telemetry receiver with its totals page ([telemetry.md](telemetry.md))
-- The docs site complete, with install, configuration, use, AI and API guides
-- The demo, the Unraid template, the restore test in CI, Chrome and Firefox store listings
-- The `@merran` npm scope claimed, and the app store names checked (see [README.md](README.md#open-questions))
-- `SECURITY.md` and the other project files, then the 0.1 release and announcement
+### Phase 7: Beta, then 0.1
+
+**Decided December 5, 2026.** The last phase has two steps: a beta once 0.1's features are in, and then 0.1.0. Until now the alphas were to run straight to 0.1.0. After ten alphas in six weeks, with people running them on real households, the line between "still adding features" and "only fixing them" is worth drawing before the release itself, and the beta is that line.
+
+Already done from this phase: the telemetry question after setup, and the telemetry receiver with its totals page ([telemetry.md](telemetry.md)); the docs site, with install, configuration, use, AI and API guides; and `SECURITY.md` and the other project files.
+
+#### The beta gate
+
+`0.1.0-beta.1` is cut when all of these are true:
+
+- **0.1's features are in.** Every 0.1 row in [features.md](features.md) is Built, or moved to Later. Each of these is a project of its own and none had started, so they moved to after 0.1:
+  - Working offline, and notifications and prep reminders (the rest of [Phase 6](#phase-6-around-the-house))
+  - Imports in your language
+  - `merran db copy` (a server that wants Postgres can start on it), the Problems page and the audit log
+
+  Translations count as done for 0.1 with the framework and German. More languages come as people contribute them, in any release, beta included.
+- **An update can be undone.** Before it applies any migration, Merran backs the database up into `data/backups`, with SQLite's online backup or `pg_dump`, as [operations.md](operations.md#releases-and-updates) describes. Today migrations run straight away, and backups are left to the server admin.
+- **Restoring is proven.** CI restores a backup into a fresh install on every release ([operations.md](operations.md#backups-and-restore)).
+- **Upgrades are tested.** The published alpha.1 image, with a sample household, updates in place to the beta's image on SQLite and on Postgres, and everything is still there afterward. Every migration since alpha.1 has only been added to, never edited, so this should already hold; the test makes it a promise.
+- **The status pages say where things stand:** [features.md](features.md) reconciled for the beta, the site's roadmap and release verification pages, and the status line in [README.md](README.md).
+
+#### What the beta promises
+
+- **Upgrades in place,** from any alpha to the beta, from each beta to the next, and to 0.1.0. A released migration is never edited or squashed.
+- **No new features until 0.1.0.** Fixes, speed, docs, translations, accessibility and polish go in. A `feat:` pull request waits for 0.1.0, unless it finishes something already in 0.1.
+- **Breaking API changes only when a fix needs one,** marked with a `!` and called out in the release notes. The API and export format are still promised stable only at 1.0.
+
+#### From beta to 0.1.0
+
+0.1.0 is released when, on top of the beta gate:
+
+- The browser extension is listed in the Chrome Web Store and on Firefox Add-ons.
+- The Unraid template and the demo ([operations.md](operations.md#a-public-demo)) are up.
+- Merran makes its own nightly backups ([operations.md](operations.md#backups-and-restore)), with what the backup before migrations builds.
+- The `@merran` npm scope is claimed, and the app store names are checked (see [README.md](README.md#open-questions)).
+- The last beta has run for two weeks with no open bug that loses data, breaks an update or is a security hole.
+
+Then the 0.1 release and the announcement.
 
 **Done when:** someone who's never seen Merran installs it from the docs, moves their Mealie library over, and plans and shops a week, in under an hour.
+
+#### Switching to beta
+
+In the pull request that comes just before `0.1.0-beta.1` is cut:
+
+- `.github/release-drafter.yml`: `prerelease-identifier: beta`, so each draft is the next beta. It's taken out for 0.1.0, as before.
+- "Merran is in alpha" becomes "in beta" everywhere it's said: the README's badge and its Run it section, the comments in `compose.yaml` and `.env.example`, `.github/SECURITY.md`, the bug report's version placeholder, and the site's home, install, roadmap and API pages.
+- Nothing else changes. The Release workflow takes `0.1.0-beta.1` as it is. The update check puts a beta after every alpha, as semver does, so servers on an alpha are offered it. `next` stays the recommended tag, and `latest` keeps following pre-releases until 0.1.0 ([operations.md](operations.md#images), decided November 2, 2026).
+
+beta.1's highlights say what a beta means for the person running it: 0.1's features are all in, updates keep your data and can be undone, and from here until 0.1.0 releases are fixes.
 
 ## After 0.1
 
 - **On the way to 1.0:** fixes and requests from early users, translations open on Weblate, and the API and export format promised stable.
+- **Moved from 0.1 on December 5, 2026** ([Phase 7](#the-beta-gate)): working offline, notifications and prep reminders, imports in your language, `merran db copy`, the Problems page and the audit log.
 - **Later:** household-owned API keys; OAuth so the ChatGPT and Claude apps can connect to the MCP server; AI-ranked suggestions; the providers' batch APIs for library runs; meaning-based search with `pgvector`; recipe translations; step photos; barcode scanning; a Tandoor importer; OpenTelemetry; a Helm chart; a limited role for kids.
 
 ## Roadmap status reconciliation — October 19, 2026
