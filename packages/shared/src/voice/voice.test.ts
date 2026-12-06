@@ -96,6 +96,7 @@ describe("cooking commands in German", () => {
   test("aren't heard in talk that happens to have a command word", () => {
     expect(german("was gibt es als nächstes zum Abendessen")).toBeNull()
     expect(german("ich bin gleich zurück")).toBeNull()
+    expect(german("letzter Schritt")).toBeNull()
   })
 
   test("set timers, in digits or words", () => {
@@ -110,6 +111,12 @@ describe("cooking commands in German", () => {
     expect(german("Timer 90 Sekunden")).toMatchObject({ seconds: 90 })
     expect(german("Timer für fünfundzwanzig Minuten")).toMatchObject({
       seconds: 1500,
+    })
+    expect(german("Timer für siebzig Minuten")).toMatchObject({
+      seconds: 4200,
+    })
+    expect(german("Timer für einundachtzig Sekunden")).toMatchObject({
+      seconds: 81,
     })
     expect(german("Timer für 2,5 Minuten")).toMatchObject({ seconds: 150 })
     expect(german("Timer für eine halbe Stunde")).toMatchObject({
