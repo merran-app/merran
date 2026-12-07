@@ -141,6 +141,8 @@ const GERMAN_NUMBERS: Record<string, number> = {
   vierzig: 40,
   fünfzig: 50,
   sechzig: 60,
+  siebzig: 70,
+  achtzig: 80,
   neunzig: 90,
   anderthalb: 1.5,
   eineinhalb: 1.5,
@@ -186,7 +188,7 @@ const GERMAN: CommandWords = {
     ],
     [
       "back",
-      /^(?:zurück|geh zurück|schritt zurück|einen schritt zurück|vorheriger schritt|voriger schritt|letzter schritt)$/,
+      /^(?:zurück|geh zurück|schritt zurück|einen schritt zurück|vorheriger schritt|voriger schritt)$/,
     ],
     [
       "repeat",
