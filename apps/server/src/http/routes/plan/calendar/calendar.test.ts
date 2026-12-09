@@ -1,6 +1,14 @@
 import { clockIn } from "@merran/shared"
 import { afterAll, beforeAll, describe, expect, test } from "vitest"
 import type { App } from "../../../../app.ts"
+import { Household } from "../../../../database/entities/index.ts"
+import type { Database } from "../../../../database/orm.ts"
+import { forHousehold } from "../../../../database/scope.ts"
+import {
+  googleEvents,
+  googleSource,
+} from "../../../../services/plan/calendar/google/sync.ts"
+import { calendarSlots } from "../../../../services/plan/calendar/slots.ts"
 import {
   account,
   createTestApp,
@@ -12,6 +20,7 @@ import {
 import { calendarInstant } from "../../../../services/plan/calendar/time.ts"
 
 let app: App
+let database: Database
 let close: () => Promise<void>
 let owner: TestClient
 let member: TestClient
@@ -19,7 +28,7 @@ let today: string
 
 beforeAll(async () => {
   const testApp = await createTestApp()
-  ;({ app, close } = testApp)
+  ;({ app, database, close } = testApp)
   owner = await setUpServer(app, testApp.setupCode)
   member = await join(app, await inviteToken(owner), account("calendar_member"))
   today = clockIn("UTC").today
@@ -109,6 +118,21 @@ describe("meal calendar subscriptions", () => {
       "Garlic Rice: http://merran.test/recipes/"
     )
     expect(first).toContain("Bring plates\\, please\\; thanks")
+    const household = await database.em
+      .fork()
+      .findOneOrFail(Household, { name: "Home" })
+    const em = forHousehold(database.em, household.id)
+    const slots = await em.transactional((snapshot) =>
+      calendarSlots(snapshot, household, today, today)
+    )
+    expect(
+      googleEvents(slots, googleSource(household.id)).get(`${today}:dinner`)
+    ).toMatchObject({
+      summary:
+        "Dinner: Lemon Chicken + Garlic Rice + Bring plates, please; thanks",
+      description: "Bring plates, please; thanks",
+      start: { dateTime: `${today}T19:00:00.000Z` },
+    })
     const uid = first.match(/UID:[^\r\n]+/)?.[0]
     expect(uid).toBeTruthy()
 

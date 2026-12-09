@@ -31,6 +31,26 @@ Let a household see its dated meal plan in an external calendar, with useful rec
 - Require a configured public URL before displaying a ready-to-subscribe link, or clearly explain when the URL is local-only. Do not build a tokenized URL from an untrusted request Host header. Serve the feed over HTTPS for remote use; set a restrictive referrer policy and `Cache-Control` appropriate for a private feed. Support `GET` and ideally `HEAD`, plus conditional requests (`ETag`/`Last-Modified`) if they improve polling without returning stale changes after revocation.
 - Add session-authenticated management endpoints for enable/disable, default times, slot overrides, link creation/list/revocation. The feed endpoint is the one public-token exception. Document its response and management routes in OpenAPI; regenerate the web and extension API types together. Add the SQLite and Postgres migrations for new entities.
 
+## Push the meal plan to Google Calendar
+
+A server operator can mirror one household into a secondary Google calendar with
+`merran google-calendar`. This is useful for installations that Google cannot
+reach. The operator supplies a Google OAuth client and an offline refresh grant
+limited to `calendar.app.created`. Merran creates and verifies the destination.
+The subscription link and any public ingress are independent of this command.
+
+The projection uses the same slot and time rules as the iCalendar feed. It sends
+meal titles, user-entered notes and the start and end times. Note-only meals use
+their text as the title. Events stay transparent, and the destination has no
+automatic share or attendees. Dates are limited to the household's next 60 days.
+
+A private source marker and a stable event ID identify a slot. The command can
+retry an uncertain insert using that ID. A confirmed cancelled event allows a
+fresh ID for a restored slot. Google revisions protect updates and removals, and
+an event qualifies for removal only when both its source marker and ID belong to
+this mirror. The command leaves past meals and calendar-owner appointments alone.
+An operator can review the aggregate change counts before enabling a scheduler.
+
 ## Two-way changes
 
 An iCalendar URL is a read-only subscription. It gives a calendar client a document to fetch and does not provide a callback when someone edits or deletes an event there. Two-way changes would need a separate calendar integration, such as provider-specific OAuth APIs with change notifications or a CalDAV design, plus account linking, identity mapping, conflict rules, retries and revocation. That is a distinct later project, not an easy option on this feed. If demand is clear, first decide whether calendar edits should create proposals for review or directly change the plan; deleting a calendar event should never silently delete a recipe or shopping work.
