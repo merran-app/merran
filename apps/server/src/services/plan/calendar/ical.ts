@@ -1,12 +1,7 @@
-import { addDays, MEALS, mealTimes, type Meal } from "@merran/shared"
+import { addDays } from "@merran/shared"
 import type { EntityManager } from "@mikro-orm/sql"
-import {
-  PlanEntry,
-  PlanSlotTime,
-  type Household,
-} from "../../../database/entities/index.ts"
-import { NOT_DELETED_FILTER } from "../../../database/scope.ts"
-import { calendarInstant } from "./time.ts"
+import type { Household, PlanEntry } from "../../../database/entities/index.ts"
+import { calendarDishName, calendarSlots } from "./slots.ts"
 
 function escaped(text: string) {
   return text
@@ -45,14 +40,6 @@ function stamp(date: Date) {
     .replace(/\.\d{3}Z$/, "Z")
 }
 
-function displayName(entry: PlanEntry) {
-  const recipe = entry.recipe?.getEntity()
-  const variant = entry.variants?.find((value) => value.recipeId === recipe?.id)
-  const main = variant?.name ?? recipe?.name ?? entry.note ?? "Meal"
-  const side = entry.withRecipe?.getEntity()
-  return side && !side.deletedAt ? `${main} + ${side.name}` : main
-}
-
 function recipeLinks(entry: PlanEntry, baseUrl: string) {
   const recipes = [entry.recipe?.getEntity(), entry.withRecipe?.getEntity()]
   return recipes
@@ -69,34 +56,12 @@ export async function calendarFeed(
 ) {
   const from = addDays(today, -90)
   const to = addDays(today, 365)
-  const [entries, overrides] = await Promise.all([
-    em.find(
-      PlanEntry,
-      { date: { $gte: from, $lte: to }, anyDay: false },
-      {
-        populate: ["recipe", "withRecipe"],
-        filters: { [NOT_DELETED_FILTER]: false },
-      }
-    ),
-    em.find(PlanSlotTime, { date: { $gte: from, $lte: to } }),
-  ])
-  const slotTimes = new Map(
-    overrides.map((slot) => [`${slot.date}:${slot.meal}`, slot])
-  )
-  const slots = new Map<string, PlanEntry[]>()
-  for (const entry of entries) {
-    if (entry.status === "skipped" || entry.recipe?.getEntity().deletedAt) {
-      continue
-    }
-    const key = `${entry.date}:${entry.meal}`
-    slots.set(key, [...(slots.get(key) ?? []), entry])
-  }
+  const slots = await calendarSlots(em, household, from, to)
 
   const settings = household.settings?.calendar
   if (!settings?.namespace) {
     throw new Error("The household calendar has no event namespace.")
   }
-  const defaults = mealTimes(settings?.times)
   // Removing a dish leaves no row whose updatedAt could advance the slot.
   // Stamp the fresh feed so a polling client can notice that change too.
   const generatedAt = new Date()
@@ -108,17 +73,8 @@ export async function calendarFeed(
     "METHOD:PUBLISH",
     `X-WR-CALNAME:${escaped(`Merran: ${household.name}`)}`,
   ]
-  for (const [key, dishes] of [...slots].sort(([a], [b]) =>
-    a.localeCompare(b)
-  )) {
-    const [day, mealName] = key.split(":") as [string, Meal]
-    const meal = MEALS.find((value) => value === mealName)
-    if (!meal) continue
-    dishes.sort((a, b) => a.position - b.position)
-    const time = slotTimes.get(key) ?? defaults[meal]
-    const start = calendarInstant(day, time.start, household.timeZone)
-    const end = new Date(start.getTime() + time.minutes * 60_000)
-    const names = dishes.map(displayName)
+  for (const { day, meal, start, end, dishes } of slots) {
+    const names = dishes.map(calendarDishName)
     const label = meal.charAt(0).toUpperCase() + meal.slice(1)
     const short = `${label}: ${names.join(" + ")}`
     const summary =
@@ -128,7 +84,7 @@ export async function calendarFeed(
     ]
     const servings = dishes.flatMap((entry) =>
       entry.servings
-        ? [`${displayName(entry)}: ${entry.servings} servings`]
+        ? [`${calendarDishName(entry)}: ${entry.servings} servings`]
         : []
     )
     const notes = dishes.flatMap((entry) =>

@@ -68,6 +68,52 @@ Each member can choose **Create subscription link**, copy **Your calendar link**
 
 On **Plan**, select a dated meal's time to change **Starts at** and **Minutes** for that day, or choose **Use usual time** to reset it. All dishes in the day's meal share that time. Meals in **This week, any day** have no calendar event until dated; skipped meals are omitted. Merran changes appear when the calendar app refreshes its subscription. Editing or deleting an event in the calendar app does not change Merran.
 
+## Synchronize the meal plan to Google Calendar
+
+The server operator can send the next 60 days of dated meals to a dedicated Google Calendar.
+Merran sends titles, meal times and notes entered on the plan. Use this when your Google
+calendar cannot fetch the Merran subscription URL.
+
+1. In a dedicated Google Cloud project, enable the Google Calendar API and create an OAuth
+   client. Use the owner's account to authorize offline access. Request only
+   `https://www.googleapis.com/auth/calendar.app.created`, which allows managing events
+   on calendars created by this client. See [Google's OAuth guide](https://developers.google.com/identity/protocols/oauth2/web-server)
+   for obtaining a refresh token. An external app in Testing can receive a grant that expires
+   after seven days.
+2. On the server, save the Google credentials in a writable, owner-only settings file. Set
+   Unix permission `0600` and keep the directory private. For Docker, mount that directory
+   where the Merran user can read and write it.
+3. Set the household slug and calendar name in the file. The command adds the Google calendar
+   ID when it verifies creation.
+
+```json
+{
+  "household": "my-household",
+  "calendarName": "Meal plan",
+  "google": {
+    "clientId": "YOUR_CLIENT_ID",
+    "clientSecret": "YOUR_CLIENT_SECRET",
+    "refreshToken": "YOUR_REFRESH_TOKEN"
+  }
+}
+```
+
+With a settings directory mounted at `/run/merran-calendar`, run:
+
+```sh
+docker exec merran merran google-calendar create /run/merran-calendar/settings.json
+docker exec merran merran google-calendar sync /run/merran-calendar/settings.json --dry-run
+docker exec merran merran google-calendar sync /run/merran-calendar/settings.json
+```
+
+Run `sync` again from one local scheduler to keep the calendar current. Each run reports
+the number of added, changed and removed events. To stop the mirror, stop that schedule and
+revoke the grant in your Google account. The already created calendar stays available in
+Google. If the first create was interrupted, check Google Calendar for the new calendar.
+If it exists, copy its calendar ID from its settings into `calendarId`, remove
+`createPending` from the settings file and run `sync --dry-run` to verify the destination.
+If Google did not create the calendar, remove `createPending` and run `create` again.
+
 ## Change plans
 
 drag a meal's move handle (the arrow over its photo) from **This week, any day** to a day's meal, between days or meal types, or back to the pool. Mouse, pen and touch are supported; hold near the top or bottom of the screen to scroll. Drop outside a highlighted destination or press Escape to cancel. Expand past days with **Show** before moving a meal there.
