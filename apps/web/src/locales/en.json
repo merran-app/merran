@@ -1416,6 +1416,10 @@
     },
     "planIt": "Plan it",
     "planItTitle": "Plan {{name}}",
+    "weekPicker": {
+      "loading": "Loading planned meals…",
+      "failed": "Couldn't load the week's meals."
+    },
     "planned": "Planned {{name}}.",
     "fill": {
       "button": "Fill the week",

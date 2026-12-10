@@ -63,6 +63,31 @@ export function cookSearch(entry: PlanEntry) {
 export const servingsOf = (entry: PlanEntry) =>
   entry.servings ?? entry.recipe?.servings ?? null
 
+export function MealThumbnail({ entry }: { entry: PlanEntry }) {
+  if (entry.recipe?.thumb) {
+    return (
+      <img
+        decoding="async"
+        src={entry.recipe.thumb}
+        alt=""
+        className={cn(
+          "size-12 shrink-0 rounded-xl object-cover",
+          entry.status === "skipped" && "opacity-50"
+        )}
+      />
+    )
+  }
+  return (
+    <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+      <HugeiconsIcon
+        icon={entry.recipe ? CookingPotIcon : NoteIcon}
+        strokeWidth={2}
+        className="size-5"
+      />
+    </span>
+  )
+}
+
 /**
  * A planned meal: its photo, name and what's worth knowing, everything
  * else in its menu. A right click, or a long press on a phone, opens the
@@ -142,25 +167,7 @@ export function MealTile({
         className="flex min-h-17 items-center gap-3 rounded-2xl bg-muted/50 p-2.5"
       >
         <div className="relative shrink-0">
-          {entry.recipe?.thumb ? (
-            <img
-              decoding="async"
-              src={entry.recipe.thumb}
-              alt=""
-              className={cn(
-                "size-12 shrink-0 rounded-xl object-cover",
-                skipped && "opacity-50"
-              )}
-            />
-          ) : (
-            <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
-              <HugeiconsIcon
-                icon={entry.recipe ? CookingPotIcon : NoteIcon}
-                strokeWidth={2}
-                className="size-5"
-              />
-            </span>
-          )}
+          <MealThumbnail entry={entry} />
           <MealDragHandle entry={entry} />
         </div>
         <div className="grid min-w-0 flex-1 gap-0.5">

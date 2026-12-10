@@ -28,6 +28,8 @@ the recipe picker shows **Already planned** for recipes already added to the wee
 
 From alpha.6, if you notice the wrong count after opening cook view, change **Servings** in the header and choose **Save to plan**. **Done cooking** or **Exit** also saves an unsaved planned serving change.
 
+On a recipe, choose **Plan it** to see the plan starting today. Scroll down to load later weeks. The day cards show the dishes, photos, and notes already planned. Use a button such as **Add lunch** on a day, or under **This week, any day** at the start of each week to use its pool. Choose **Plan it** to confirm your selection.
+
 For flexibility, use **Add a meal** under **This week, any day**. Choose **Tonight** when you are ready to put it on today's plan, or **Move or change** to choose another day. A note can reserve a meal without adding recipe ingredients to the shopping list.
 
 ## Set theme nights
