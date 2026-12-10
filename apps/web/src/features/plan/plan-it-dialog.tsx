@@ -1,3 +1,4 @@
+import { addDays } from "@merran/shared"
 import * as React from "react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
@@ -10,13 +11,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { FieldGroup } from "@/components/ui/field"
 import { Spinner } from "@/components/ui/spinner"
 
-import { MealField, WhenField } from "./fields"
-import { useHouseholdClock, type Meal } from "./queries"
+import { formatDay, formatWeek } from "./format"
+import { PlanWeekPicker, type Destination } from "./plan-week-picker"
+import { useHouseholdClock } from "./queries"
 import { usePlanActions } from "./use-plan-actions"
-import { parseWhen } from "./when"
 
 /**
  * Putting the recipe on the plan from its page, as it's shown there: its
@@ -36,22 +36,25 @@ export function PlanItDialog({
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const clock = useHouseholdClock()
   const actions = usePlanActions()
-  const [when, setWhen] = React.useState(clock.today)
-  const [meal, setMeal] = React.useState<string>(
-    clock.meals.includes("dinner") ? "dinner" : clock.meals[0]!
-  )
+  const [destination, setDestination] = React.useState<Destination>({
+    date: clock.today,
+    anyDay: false,
+    meal: "lunch",
+  })
   const [busy, setBusy] = React.useState(false)
+  const destinationLabel = destination.anyDay
+    ? t("plan.anyDayOf", { week: formatWeek(destination.date, i18n.language) })
+    : formatDay(destination.date, i18n.language)
 
   async function plan() {
-    const to = parseWhen(when)
     setBusy(true)
     const added = await actions.add({
-      date: to.date,
-      anyDay: to.anyDay,
-      meal: meal as Meal,
+      date: destination.date,
+      anyDay: destination.anyDay,
+      meal: destination.meal,
       recipe: recipe.id,
       withRecipe: withRecipe?.id ?? null,
       servings,
@@ -64,17 +67,27 @@ export function PlanItDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-h-[calc(92dvh-1rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-3 overflow-hidden sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>
             {t("plan.planItTitle", { name: recipe.name })}
           </DialogTitle>
         </DialogHeader>
-        <FieldGroup>
-          <WhenField week={clock.thisWeek} value={when} onChange={setWhen} />
-          <MealField value={meal} onChange={setMeal} />
-        </FieldGroup>
-        <DialogFooter>
+        <div className="grid min-h-0 content-start gap-4 overflow-y-auto overscroll-contain p-1">
+          {[clock.thisWeek, addDays(clock.thisWeek, 7)].map((week) => (
+            <PlanWeekPicker
+              key={week}
+              week={week}
+              today={clock.today}
+              selected={destination}
+              onSelect={setDestination}
+            />
+          ))}
+        </div>
+        <DialogFooter className="flex-col sm:items-center sm:justify-between">
+          <span className="text-sm text-muted-foreground" aria-live="polite">
+            {destinationLabel} · {t(`plan.meals.${destination.meal}`)}
+          </span>
           <Button disabled={busy} onClick={() => void plan()}>
             {busy && <Spinner data-icon="inline-start" />}
             {t("plan.planIt")}

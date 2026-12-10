@@ -58,6 +58,8 @@ Decided and implemented October 18, 2026, released in alpha.4. Show **Already pl
 - Keep recipes selectable so intentional repeats are possible. Refresh badges through the existing plan queries after additions, moves, removals, status changes and Undo.
 - Keep the existing API and badge colors.
 
+[Issue #127](https://github.com/merran-app/merran/issues/127) asks for the plan itself when starting from a recipe. **Plan it** shows this week and next week, with buttons for each day's meals and existing dishes and notes in their slots. Today's lunch is selected initially. Confirming adds the recipe with its displayed servings and side.
+
 ## Completion celebrations
 
 Decided October 18, 2026; built, released in alpha.4. Reward finishing a shopping list or cooking with a randomly chosen shower of confetti, stars or petals. Pieces enter above the viewport at staggered times, fall through the full screen, and flutter and tumble independently; the shower clears within five seconds.

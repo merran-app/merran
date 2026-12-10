@@ -137,6 +137,7 @@ Keep this page current: when a feature is built, changed, planned or dropped, up
 | A pool of meals for the week, cooked in any order | Key | Built | |
 | Did you make these? Past meals nobody marked, asked about on Today | Key | Built | See [pantry.md](pantry.md): recipe meals from the past six days, and last week's pool for six days after it ends; Made it (cooked on its own day), Didn't, or Made them all, so the pantry stays right |
 | See which recipes are already planned for the week | Detail | Built | Available in alpha.4: Already planned badges in meal and side pickers for the destination week; Planned this week on recipe-library cards. Includes sides and any-day meals, counts cooked meals and excludes skipped ones ([decision](shopping-and-planning-feedback.md#see-recipes-already-planned-for-the-week)) |
+| See the destination week when planning a recipe | Detail | Built | **Plan it** shows this week's and next week's meals and lets you pick a slot directly. Today's lunch is selected when it opens ([#127](https://github.com/merran-app/merran/issues/127)). |
 | What's next: tonight's dinner, this afternoon's lunch | Key | Built | |
 | Fill the week, re-roll, Something else | Headline | Built | No AI needed |
 | Saying why for each pick: on hand, needs using, not had lately... | Headline | Built | With the stores module, what's on sale too |
