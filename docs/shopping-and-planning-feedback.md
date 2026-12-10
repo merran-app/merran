@@ -58,7 +58,7 @@ Decided and implemented October 18, 2026, released in alpha.4. Show **Already pl
 - Keep recipes selectable so intentional repeats are possible. Refresh badges through the existing plan queries after additions, moves, removals, status changes and Undo.
 - Keep the existing API and badge colors.
 
-[Issue #127](https://github.com/merran-app/merran/issues/127) asks for the plan itself when starting from a recipe. **Plan it** shows this week and next week, with buttons for each day's meals and existing dishes and notes in their slots. Today's lunch is selected initially. Confirming adds the recipe with its displayed servings and side.
+[Issue #127](https://github.com/merran-app/merran/issues/127) asks for the plan itself when starting from a recipe. **Plan it** starts with the planner's day cards from today through next week and loads later weeks as the person scrolls down. Each week's **This week, any day** card comes before its first visible day. Existing dishes and notes appear in their slots. Choose a slot, then confirm to add the recipe with its displayed servings and side.
 
 ## Completion celebrations
 

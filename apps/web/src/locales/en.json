@@ -1417,7 +1417,6 @@
     "planIt": "Plan it",
     "planItTitle": "Plan {{name}}",
     "weekPicker": {
-      "anyDay": "Any day",
       "loading": "Loading planned meals…",
       "failed": "Couldn't load the week's meals."
     },

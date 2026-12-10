@@ -1417,7 +1417,6 @@
     "planIt": "Einplanen",
     "planItTitle": "{{name}} einplanen",
     "weekPicker": {
-      "anyDay": "Ohne festen Tag",
       "loading": "Geplante Mahlzeiten werden geladen…",
       "failed": "Die Mahlzeiten für diese Woche konnten nicht geladen werden."
     },

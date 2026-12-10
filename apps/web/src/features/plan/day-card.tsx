@@ -24,8 +24,38 @@ import { NotFilledIcon, useNotFilled } from "./not-filled"
 import type { Meal, PlanEntry } from "./queries"
 
 /** The frame every part of the week sits in. */
-const FRAME =
+export const PLAN_CARD_FRAME =
   "@container grid min-w-0 grid-cols-1 gap-3.5 rounded-3xl border bg-card p-5 text-card-foreground md:px-6"
+
+export function PlanDayHeading({
+  day,
+  today,
+  id,
+  as: Heading = "h2",
+  children,
+}: {
+  day: string
+  today: string
+  id: string
+  as?: "h2" | "h4"
+  children?: React.ReactNode
+}) {
+  const { t, i18n } = useTranslation()
+  return (
+    <header className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-1.5">
+      <Heading id={id} className="text-xl font-semibold tracking-tight">
+        {formatWeekday(day, i18n.language)}
+      </Heading>
+      <span className="shrink-0 text-sm text-muted-foreground">
+        {formatMonthDay(day, i18n.language)}
+      </span>
+      {day === today && (
+        <Badge className="self-center">{t("plan.today")}</Badge>
+      )}
+      {children}
+    </header>
+  )
+}
 
 /** A small heading over a meal's dishes: "DINNER", with an (i) if it isn't filled for you. */
 function MealLabel({
@@ -98,19 +128,12 @@ export function DayCard({
     <section
       aria-labelledby={id}
       className={cn(
-        FRAME,
+        PLAN_CARD_FRAME,
         isToday && "border-primary ring-1 ring-primary",
         day < today && "opacity-75"
       )}
     >
-      <header className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-1.5">
-        <h2 id={id} className="text-xl font-semibold tracking-tight">
-          {formatWeekday(day, i18n.language)}
-        </h2>
-        <span className="shrink-0 text-sm text-muted-foreground">
-          {formatMonthDay(day, i18n.language)}
-        </span>
-        {isToday && <Badge className="self-center">{t("plan.today")}</Badge>}
+      <PlanDayHeading day={day} today={today} id={id}>
         {theme && (
           <Badge
             variant="secondary"
@@ -128,7 +151,7 @@ export function DayCard({
             })}
           </span>
         )}
-      </header>
+      </PlanDayHeading>
 
       <div
         className="flex flex-wrap gap-2 @2xl:grid @2xl:grid-cols-(--meal-columns) @2xl:gap-3"
@@ -245,7 +268,7 @@ export function PoolCard({
   }
 
   return (
-    <section aria-labelledby={id} className={FRAME}>
+    <section aria-labelledby={id} className={PLAN_CARD_FRAME}>
       <header className="grid gap-0.5">
         <h2 id={id} className="text-xl font-semibold tracking-tight">
           {t("plan.pool")}
