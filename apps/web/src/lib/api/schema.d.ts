@@ -265,6 +265,23 @@ export interface paths {
         patch: operations["updateOnboarding"];
         trace?: never;
     };
+    "/api/auth/me/plan-view": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Choose the default meal-plan view */
+        patch: operations["setPlanView"];
+        trace?: never;
+    };
     "/api/auth/me/export": {
         parameters: {
             query?: never;
@@ -9886,7 +9903,8 @@ export interface components {
          *         }
          *       ],
          *       "activeHouseholdId": "0199e8b0-5a10-7a01-8b00-000000000003",
-         *       "language": null
+         *       "language": null,
+         *       "planView": "week"
          *     }
          */
         Me: {
@@ -9906,7 +9924,10 @@ export interface components {
             activeHouseholdId: string | null;
             /** @description The language the person chose, as a code such as "en"; null to follow their browser. */
             language: string | null;
+            planView: components["schemas"]["PlanView"];
         };
+        /** @enum {string} */
+        PlanView: "week" | "agenda";
         /**
          * @example {
          *       "account": {
@@ -19967,6 +19988,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Onboarding"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    setPlanView: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    planView: components["schemas"]["PlanView"];
+                };
+            };
+        };
+        responses: {
+            /** @description Chosen. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+            /** @description Invalid plan view. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
                 };
             };
             /** @description Not signed in. */

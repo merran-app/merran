@@ -1247,6 +1247,16 @@
   },
   "plan": {
     "title": "Speiseplan",
+    "agenda": {
+      "view": "Agendaansicht",
+      "weekView": "Wochenansicht",
+      "actionWeek": "Woche vom {{range}}",
+      "defaultTitle": "Standardansicht des Speiseplans",
+      "defaultDescription": "Wähle die Ansicht, die beim Öffnen des Speiseplans angezeigt wird.",
+      "later": "Spätere Wochen",
+      "loading": "Geplante Mahlzeiten werden geladen…",
+      "failed": "Die Mahlzeiten für diese Woche konnten nicht geladen werden."
+    },
     "calendarTime": {
       "change": "Uhrzeit für {{meal}} ändern",
       "title": "Uhrzeit der Mahlzeit",

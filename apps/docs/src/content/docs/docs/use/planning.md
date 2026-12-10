@@ -32,6 +32,8 @@ For flexibility, use **Add a meal** under **This week, any day**. Choose **Tonig
 
 Open a planned recipe to see its details. The **Plan** link above the recipe takes you back to the week you opened it from.
 
+Choose **Agenda view** on **Plan** to scroll across weeks with the same meal cards as **Week view**. Agenda opens at today's card with **This week, any day** directly above it. Use **Today** to return to both cards. Scroll up for earlier dates or down for later dates. **Fill the week** and the week's menu use the displayed date range. **Select meals** selects within that week, and **Repeat last week** is unavailable for completed weeks in Agenda view. Choose which view opens by default under **Settings → Planning → Default meal-plan view**.
+
 ## Set theme nights
 
 1. Open **Settings → Planning → Theme nights**.

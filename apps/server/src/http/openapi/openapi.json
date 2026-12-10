@@ -684,6 +684,9 @@
               "null"
             ],
             "description": "The language the person chose, as a code such as \"en\"; null to follow their browser."
+          },
+          "planView": {
+            "$ref": "#/components/schemas/PlanView"
           }
         },
         "required": [
@@ -696,7 +699,8 @@
           "requiresTwoFactor",
           "households",
           "activeHouseholdId",
-          "language"
+          "language",
+          "planView"
         ],
         "example": {
           "twoFactorEnabled": false,
@@ -714,8 +718,16 @@
             }
           ],
           "activeHouseholdId": "0199e8b0-5a10-7a01-8b00-000000000003",
-          "language": null
+          "language": null,
+          "planView": "week"
         }
+      },
+      "PlanView": {
+        "type": "string",
+        "enum": [
+          "week",
+          "agenda"
+        ]
       },
       "JoinRequest": {
         "type": "object",
@@ -20619,6 +20631,83 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Onboarding"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/me/plan-view": {
+      "patch": {
+        "operationId": "setPlanView",
+        "tags": [
+          "Sign-in"
+        ],
+        "summary": "Choose the default meal-plan view",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "planView": {
+                    "$ref": "#/components/schemas/PlanView"
+                  }
+                },
+                "required": [
+                  "planView"
+                ],
+                "example": {
+                  "planView": "agenda"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Chosen.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid plan view.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }

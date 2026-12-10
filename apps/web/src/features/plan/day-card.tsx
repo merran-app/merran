@@ -21,6 +21,7 @@ import { MealTile } from "./meal-tile"
 import { MealTimeDialog } from "./meal-time-dialog"
 import { MealDropZone } from "./drag/meal-drag"
 import { NotFilledIcon, useNotFilled } from "./not-filled"
+import type { PlanView } from "./plan-view"
 import type { Meal, PlanEntry } from "./queries"
 
 /** The frame every part of the week sits in. */
@@ -67,6 +68,7 @@ export function DayCard({
   calendarTimes,
   calendarOverrides,
   selection,
+  view,
   onAdd,
 }: {
   day: string
@@ -81,7 +83,8 @@ export function DayCard({
     start: string
     minutes: number
   }[]
-  selection: Selection
+  selection?: Selection
+  view?: PlanView
   onAdd: (meal: Meal) => void
 }) {
   const { t, i18n } = useTranslation()
@@ -148,7 +151,7 @@ export function DayCard({
               <div className="flex h-6 items-center justify-between">
                 <MealLabel meal={meal} notFilled={notFilled.includes(meal)} />
                 <div className="flex items-center gap-1">
-                  {!selection.selecting && (
+                  {!selection?.selecting && (
                     <MealTimeDialog
                       date={day}
                       meal={meal}
@@ -162,7 +165,7 @@ export function DayCard({
                       )}
                     />
                   )}
-                  {!selection.selecting && (
+                  {!selection?.selecting && (
                     <Button
                       variant="ghost"
                       size="icon-xs"
@@ -180,6 +183,7 @@ export function DayCard({
                     key={entry.id}
                     entry={entry}
                     selection={selection}
+                    view={view}
                     group={byMeal.get(meal)!.map((dish) => dish.id)}
                   />
                 ))}
@@ -199,7 +203,7 @@ export function DayCard({
               <Button
                 variant="outline"
                 size="sm"
-                disabled={selection.selecting}
+                disabled={selection?.selecting}
                 className="rounded-full border-dashed bg-transparent text-muted-foreground @2xl:h-17 @2xl:w-full @2xl:rounded-2xl"
                 onClick={() => onAdd(meal)}
               >
@@ -226,11 +230,13 @@ export function PoolCard({
   week,
   entries,
   selection,
+  view,
   onAdd,
 }: {
   week: string
   entries: PlanEntry[]
-  selection: Selection
+  selection?: Selection
+  view?: PlanView
   onAdd: () => void
 }) {
   const { t } = useTranslation()
@@ -260,10 +266,11 @@ export function PoolCard({
               key={entry.id}
               entry={entry}
               selection={selection}
+              view={view}
               group={poolGroup(entry)}
             />
           ))}
-          {!selection.selecting && (
+          {!selection?.selecting && (
             <li>
               <Button
                 variant="outline"

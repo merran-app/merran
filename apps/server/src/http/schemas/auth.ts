@@ -29,6 +29,8 @@ export const NewAccountSchema = z
 
 export type NewAccount = z.infer<typeof NewAccountSchema>
 
+export const PlanViewSchema = z.enum(["week", "agenda"]).openapi("PlanView")
+
 export const MeSchema = z
   .object({
     id: z.string(),
@@ -53,6 +55,7 @@ export const MeSchema = z
       description:
         'The language the person chose, as a code such as "en"; null to follow their browser.',
     }),
+    planView: PlanViewSchema,
   })
   .openapi("Me", { example: ME })
 
@@ -70,10 +73,11 @@ export async function describeMe(
   },
   activeHouseholdId: string | null
 ): Promise<Me> {
-  const [memberships, language] = await Promise.all([
+  const [memberships, person] = await Promise.all([
     membershipsOf(em, user.id),
-    chosenLanguage(em, user.id),
+    em.findOne(User, { id: user.id }, { fields: ["preferences"] }),
   ])
+  const language = person?.preferences?.language
   const households = memberships.map((member) => ({
     id: member.household.id,
     name: member.household.getEntity().name,
@@ -91,22 +95,9 @@ export async function describeMe(
     activeHouseholdId: households.some((h) => h.id === activeHouseholdId)
       ? activeHouseholdId
       : (households[0]?.id ?? null),
-    language,
+    language: isLocale(language) ? language : null,
+    planView: person?.preferences?.planView === "agenda" ? "agenda" : "week",
   }
-}
-
-/**
- * The language a person chose, or null to follow their browser. One Merran
- * no longer has reads as none, rather than failing to describe them.
- */
-async function chosenLanguage(em: EntityManager, userId: string) {
-  const person = await em.findOne(
-    User,
-    { id: userId },
-    { fields: ["preferences"] }
-  )
-  const language = person?.preferences?.language
-  return isLocale(language) ? language : null
 }
 
 export const InviteTokenParam = z.object({

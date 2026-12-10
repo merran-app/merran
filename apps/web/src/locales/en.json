@@ -1247,6 +1247,16 @@
   },
   "plan": {
     "title": "Plan",
+    "agenda": {
+      "view": "Agenda view",
+      "weekView": "Week view",
+      "actionWeek": "Week of {{range}}",
+      "defaultTitle": "Default meal-plan view",
+      "defaultDescription": "Choose which view opens when you go to Plan.",
+      "later": "Later weeks",
+      "loading": "Loading planned meals…",
+      "failed": "Couldn't load the week's meals."
+    },
     "calendarTime": {
       "change": "Change {{meal}} time",
       "title": "Meal time",
