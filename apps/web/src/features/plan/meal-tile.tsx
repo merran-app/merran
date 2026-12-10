@@ -175,6 +175,7 @@ export function MealTile({
               params={{ slug: entry.recipe.slug }}
               search={{
                 meal: entry.id,
+                planWeek: entry.date,
                 ...(entry.withRecipe ? { with: entry.withRecipe.slug } : {}),
               }}
               className={cn(

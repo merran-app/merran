@@ -30,6 +30,8 @@ From alpha.6, if you notice the wrong count after opening cook view, change **Se
 
 For flexibility, use **Add a meal** under **This week, any day**. Choose **Tonight** when you are ready to put it on today's plan, or **Move or change** to choose another day. A note can reserve a meal without adding recipe ingredients to the shopping list.
 
+Open a planned recipe to see its details. The **Plan** link above the recipe takes you back to the week you opened it from.
+
 ## Set theme nights
 
 1. Open **Settings → Planning → Theme nights**.
