@@ -79,8 +79,10 @@ const ASK: Record<TidySection, string> = {
   tags: "tags: every tag the recipe should have, up to 6: its cuisine, the meal, its main ingredient, a diet it suits. Use the household's tags wherever one fits (never \"Weeknights\" when there's \"Weeknight\"), and keep the recipe's own unless they're wrong.",
   description:
     "description: one or two plain sentences about the dish, only if it has none. Otherwise null.",
-  details:
-    "servings, prepMinutes, cookMinutes, totalMinutes: only ones it's missing that can be worked out from the recipe. Never change one it has: null for those.",
+  details: [
+    "servings: if missing, use the number of people the recipe says it serves. If it doesn't say, estimate a typical number of servings from the ingredient quantities and the kind of dish. A yield like 2 loaves or 12 cookies isn't a serving count on its own. Use null if there's too little information for a reasonable estimate or the recipe already has servings.",
+    "prepMinutes, cookMinutes, totalMinutes: only fill in missing times that can be worked out from the recipe. Use null for times it already has.",
+  ].join("\n"),
   foods:
     'foods: for each line under "Foods to name" (lines whose food Merran doesn\'t recognize), the food it is from "Known foods", written exactly as there. Only a food that\'s the same thing to buy, by another name or brand; null when none is, rather than something close.',
   marks:

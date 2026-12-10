@@ -62,6 +62,8 @@ Recipe edits group each changed line into one comparison: **Previously** beside 
 2. Open the recipe's suggestion or **Review**. Cooking notes can also produce proposed edits when AI is available.
 3. Compare the existing and suggested sections, deselect unwanted changes, then apply the chosen sections or **Dismiss**.
 
+If servings are missing, **Tidy up** can suggest an estimate based on the ingredient quantities and the kind of dish. Find it under **Servings and times** in the suggestion before deciding whether to apply it.
+
 **Expected result:** only the selected recipe sections change when you apply them. The cooking note itself is saved when you choose **Save** in the note form; the derived recipe edit is a separate proposal. Use **More → Versions** on the recipe to inspect earlier recipe versions.
 
 ## What does not wait for a proposal card?

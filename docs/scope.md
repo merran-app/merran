@@ -42,6 +42,8 @@ Everything here is in 0.1 unless it says **Later**.
 | Recipe costs and weekly budget | M13 | Module (stores) | Any currency |
 | Recipe translations, step photos, meaning-based search | Later, maybe | **Later** | |
 
+Tidy up fills in missing servings from a serving count stated in the recipe or, when one isn't stated, estimates them from the ingredient quantities and the kind of dish. A yield such as two loaves is only a clue. If there's too little information to make a reasonable estimate, servings stay empty. Existing servings are kept, and a suggestion waits in Review.
+
 Possible duplicates, decided November 9, 2026: two recipes may be the same one when their links are the same page under any address (scheme, `www.`, a trailing slash, print and AMP versions and tracking parameters set aside), or their names have the same words, ignoring order, case, accents, plurals and filler like "easy" and "recipe". A name inside another counts only when they share at least 3 foods, at least 70% of the smaller recipe's. It needs no AI, so it works on every server; it shows on a recipe added in the last 7 days, on Recipes → Possible duplicates, and in Tidy up's Review, and "Not the same" is kept for the household. Merging two recipes is left out: moving plans, notes, ratings and versions across is a design of its own, and Delete covers the common case. It ports the idea in bula87's fork, which only checked slug prefixes and exact links during an AI tidy-up.
 
 ### Adding recipes
