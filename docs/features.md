@@ -133,7 +133,8 @@ Keep this page current: when a feature is built, changed, planned or dropped, up
 
 | Feature | Importance | Status | Notes |
 |---|---|---|---|
-| A week of meals, with the meals your household eats | Headline | Built | Breakfast, lunch and dinner each optional |
+| A week of meals, with the meals your household eats | Headline | Built | Breakfast, lunch and dinner each optional. The **Plan** link on a recipe opened from the plan returns to that week. |
+| Browse consecutive weeks of planned meals | Detail | Built | **Agenda view** uses the meal cards and week actions from **Week view**. **Today** shows the current week's pool above today's meals. Scroll in either direction to load more dates. Each person's default view is saved in **Settings → Planning** ([#128](https://github.com/merran-app/merran/issues/128)). |
 | A pool of meals for the week, cooked in any order | Key | Built | |
 | Did you make these? Past meals nobody marked, asked about on Today | Key | Built | See [pantry.md](pantry.md): recipe meals from the past six days, and last week's pool for six days after it ends; Made it (cooked on its own day), Didn't, or Made them all, so the pantry stays right |
 | See which recipes are already planned for the week | Detail | Built | Available in alpha.4: Already planned badges in meal and side pickers for the destination week; Planned this week on recipe-library cards. Includes sides and any-day meals, counts cooked meals and excludes skipped ones ([decision](shopping-and-planning-feedback.md#see-recipes-already-planned-for-the-week)) |

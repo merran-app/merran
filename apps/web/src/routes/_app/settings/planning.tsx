@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router"
 
+import { PlanViewCard } from "@/features/account/plan-view-card"
 import { meQuery } from "@/features/auth/queries"
 import { useActiveHousehold } from "@/features/auth/use-me"
 import { AutoplanCard } from "@/features/household/autoplan-card"
@@ -44,6 +45,7 @@ function PlanningSettings() {
 
   return (
     <TopicPage page="planning" half="household">
+      <PlanViewCard />
       {canManage && <PlanningCard />}
       <TastesCard />
       {canManage && <ThemeNightsCard />}

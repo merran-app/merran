@@ -5,6 +5,7 @@ import { createdAt, id, updatedAt } from "./base.ts"
 export type UserPreferences = {
   appearance?: { mode: "light" | "dark" | "system"; palette: string }
   language?: string
+  planView?: "week" | "agenda"
   units?: "as-written" | "us" | "metric"
   /** Guided tours seen, by tour id, at the version seen. */
   tours?: Record<string, number>

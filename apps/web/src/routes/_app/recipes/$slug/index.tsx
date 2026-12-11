@@ -15,7 +15,7 @@ import {
   Time04Icon,
 } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
-import { pairRecipes } from "@merran/shared"
+import { isDay, pairRecipes } from "@merran/shared"
 import {
   useQuery,
   useQueryClient,
@@ -81,6 +81,7 @@ import { useCapability } from "@/features/capabilities/queries"
 import { useAssistantPage } from "@/features/assistant/assistant-context"
 import { useAddRecipeToList } from "@/features/list/use-add-recipe"
 import { PlanItDialog } from "@/features/plan/plan-it-dialog"
+import { isPlanView, type PlanView } from "@/features/plan/plan-view"
 import { ShareButton } from "@/features/sharing/share-button"
 import { SharedBadge } from "@/features/sharing/shared-badge"
 import { formatPrice, useCosts } from "@/features/stores/queries"
@@ -92,6 +93,9 @@ import type { PlanEntry } from "@/features/plan/queries"
 
 type RecipePageSearch = {
   meal?: string
+  /** A day in the plan week this recipe was opened from. */
+  planWeek?: string
+  planView?: PlanView
   /** A recipe it goes with, shown with it. */
   with?: string
 }
@@ -104,6 +108,10 @@ export const Route = createFileRoute("/_app/recipes/$slug/")({
     ...(typeof search.meal === "string" && search.meal
       ? { meal: search.meal }
       : {}),
+    ...(typeof search.planWeek === "string" && isDay(search.planWeek)
+      ? { planWeek: search.planWeek }
+      : {}),
+    ...(isPlanView(search.planView) ? { planView: search.planView } : {}),
   }),
   loaderDeps: ({ search }) => ({ meal: search.meal }),
   loader: ({ context, params, deps }) => {
@@ -157,7 +165,15 @@ function RecipeView({
   const setSearch = Route.useNavigate()
 
   // Shown with a recipe it goes with: both, the pairing first and scaled.
-  const { with: withSlug, meal: fromMeal } = Route.useSearch()
+  const {
+    with: withSlug,
+    meal: fromMeal,
+    planWeek,
+    planView,
+  } = Route.useSearch()
+  const backLink = planWeek
+    ? ({ to: "/plan", search: { week: planWeek, view: planView } } as const)
+    : ({ to: "/recipes" } as const)
   const pairedQuery = useQuery({
     ...recipeQuery(withSlug ?? ""),
     enabled: Boolean(withSlug),
@@ -200,10 +216,7 @@ function RecipeView({
   const leftOut = mergeLeftOut(tastes, pairedTastes)
   const showWith = (slug: string | undefined) =>
     void setSearch({
-      search: {
-        ...(slug ? { with: slug } : {}),
-        ...(planned ? { meal: planned.id } : {}),
-      },
+      search: (current) => ({ ...current, with: slug }),
       replace: true,
     })
   const [showVersions, setShowVersions] = React.useState(false)
@@ -362,7 +375,7 @@ function RecipeView({
       {/* From a planned meal, the plan's notice comes first. */}
       {!fromMeal && <DuplicatesNote recipe={recipe} />}
       <Link
-        to="/recipes"
+        {...backLink}
         className="flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
       >
         <HugeiconsIcon
@@ -370,7 +383,7 @@ function RecipeView({
           strokeWidth={2}
           className="size-4 rtl:-scale-x-100"
         />
-        {t("nav.recipes")}
+        {t(planWeek ? "nav.plan" : "nav.recipes")}
       </Link>
 
       {/* The photo on the left, and what the recipe is on the right. */}

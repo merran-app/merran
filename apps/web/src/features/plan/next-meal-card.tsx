@@ -28,10 +28,10 @@ export function Fact({ children }: { children: React.ReactNode }) {
  * What's next: the next meal still planned, big, with its photo beside it
  * and the buttons to cook it or mark it cooked.
  */
-export function NextMealCard() {
+export function NextMealCard({ week }: { week: string }) {
   const { data } = useQuery(nextMealQuery)
   if (!data?.entry) return null
-  return <MealHero entry={data.entry} today={data.today} />
+  return <MealHero entry={data.entry} today={data.today} planWeek={week} />
 }
 
 /**
@@ -45,6 +45,7 @@ export function MealHero({
   facts,
   note,
   children,
+  planWeek,
 }: {
   entry: PlanEntry
   /** The household's today. */
@@ -52,6 +53,7 @@ export function MealHero({
   facts?: React.ReactNode
   note?: React.ReactNode
   children?: React.ReactNode
+  planWeek?: string
 }) {
   const { t, i18n } = useTranslation()
   const actions = usePlanActions()
@@ -69,6 +71,11 @@ export function MealHero({
   const name = entry.recipe?.name ?? entry.note ?? ""
   const servings = servingsOf(entry)
   const minutes = entry.recipe?.totalMinutes ?? null
+  const recipeSearch = {
+    meal: entry.id,
+    ...(entry.withRecipe ? { with: entry.withRecipe.slug } : {}),
+    ...(planWeek ? { planWeek, planView: "week" as const } : {}),
+  }
 
   return (
     <article
@@ -80,6 +87,7 @@ export function MealHero({
           <Link
             to="/recipes/$slug"
             params={{ slug: entry.recipe.slug }}
+            search={planWeek ? recipeSearch : {}}
             tabIndex={-1}
             className="block h-full"
           >
@@ -105,10 +113,7 @@ export function MealHero({
               <Link
                 to="/recipes/$slug"
                 params={{ slug: entry.recipe.slug }}
-                search={{
-                  meal: entry.id,
-                  ...(entry.withRecipe ? { with: entry.withRecipe.slug } : {}),
-                }}
+                search={recipeSearch}
                 className="hover:underline"
               >
                 {name}

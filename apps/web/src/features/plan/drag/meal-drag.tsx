@@ -1,13 +1,14 @@
 import { useDirection } from "@base-ui/react/direction-provider"
 import { ArrowMoveUpRightIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
+import { weekStartOf } from "@merran/shared"
 import * as React from "react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { MoveMealsDialog } from "../change-meal-dialog"
-import type { Meal, PlanEntry } from "../queries"
+import { useHouseholdClock, type Meal, type PlanEntry } from "../queries"
 import { usePlanActions } from "../use-plan-actions"
 import { whenValue } from "../when"
 import {
@@ -68,7 +69,7 @@ type PointerDrag = {
   active: boolean
 }
 type DragState = {
-  week: string
+  weekStartsOn: number
   source: PlanEntry | undefined
   over: string | null
   busy: boolean
@@ -82,18 +83,19 @@ const DragContext = React.createContext<DragState | null>(null)
 
 /** Moves through the existing transactional bulk action, with its Undo. */
 export function MealDragProvider({
-  week,
   entries,
-  disabled,
+  disabled = false,
+  scrollRoot,
   children,
 }: {
-  week: string
   entries: PlanEntry[]
-  disabled: boolean
+  disabled?: boolean
+  scrollRoot?: React.RefObject<HTMLElement | null>
   children: React.ReactNode
 }) {
   const { t } = useTranslation()
   const direction = useDirection()
+  const { weekStartsOn } = useHouseholdClock()
   const actions = usePlanActions()
   const [id, setId] = React.useState<string | null>(null)
   const [over, setOver] = React.useState<string | null>(null)
@@ -175,14 +177,18 @@ export function MealDragProvider({
       const current = pointer.current
       if (!current?.active) return
       const edge = 80
+      const bounds = scrollRoot?.current?.getBoundingClientRect()
+      const top = bounds?.top ?? 0
+      const bottom = bounds?.bottom ?? window.innerHeight
       const speed =
-        current.y < edge
-          ? -Math.ceil((edge - current.y) / 5)
-          : current.y > window.innerHeight - edge
-            ? Math.ceil((current.y - window.innerHeight + edge) / 5)
+        current.y < top + edge
+          ? -Math.ceil((top + edge - current.y) / 5)
+          : current.y > bottom - edge
+            ? Math.ceil((current.y - bottom + edge) / 5)
             : 0
       if (speed) {
-        window.scrollBy(0, speed)
+        const container = scrollRoot?.current ?? window
+        container.scrollBy(0, speed)
         aim(current.id, current.x, current.y)
       }
       frame = requestAnimationFrame(scroll)
@@ -201,7 +207,7 @@ export function MealDragProvider({
       window.removeEventListener("keydown", onKey)
       window.removeEventListener("blur", cancel)
     }
-  }, [id, disabled, cancel, aim])
+  }, [id, disabled, cancel, aim, scrollRoot])
 
   async function move(entryId: string, to: Destination) {
     if (saving.current || disabled) return
@@ -261,7 +267,7 @@ export function MealDragProvider({
   return (
     <DragContext
       value={{
-        week,
+        weekStartsOn,
         source: disabled ? undefined : source,
         over,
         busy: busy || disabled || pending !== null,
@@ -423,7 +429,7 @@ export function MealDragHandle({ entry }: { entry: PlanEntry }) {
         <MoveMealsDialog
           ids={[entry.id]}
           entry={entry}
-          week={drag.week}
+          week={weekStartOf(entry.date, drag.weekStartsOn)}
           initialWhen={whenValue(entry)}
           initialMeal={entry.meal}
           open={moving}

@@ -88,6 +88,7 @@ export const ME = {
   ],
   activeHouseholdId: IDS.household,
   language: null,
+  planView: "week",
 }
 
 export const NEW_ACCOUNT = {
