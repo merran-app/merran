@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button"
 import { useAssistantPage } from "@/features/assistant/assistant-context"
 import { themesQuery } from "@/features/household/queries"
 import { useSelection } from "@/features/select/use-selection"
+import { useIsMobile } from "@/hooks/use-mobile"
 
 import { AddMealDialog, type Slot } from "./add-meal-dialog"
 import {
@@ -31,14 +32,23 @@ import { formatDay, formatWeek } from "./format"
 import { PlanHeader } from "./plan-header"
 import { planQuery, useHouseholdClock } from "./queries"
 
-function showDay(scroller: HTMLDivElement, day: string) {
-  const row = scroller.querySelector(`[data-agenda-date="${CSS.escape(day)}"]`)
+function scrollRoot(content: HTMLDivElement, mobile: boolean) {
+  return mobile ? document.scrollingElement : content
+}
+
+function showDay(
+  content: HTMLDivElement,
+  root: Element,
+  day: string,
+  toolbarHeight?: number
+) {
+  const row = content.querySelector(`[data-agenda-date="${CSS.escape(day)}"]`)
   if (!row) return false
   const heading = row.parentElement?.querySelector("h2")
-  scroller.scrollTop +=
-    row.getBoundingClientRect().top -
-    scroller.getBoundingClientRect().top -
-    (heading?.offsetHeight ?? 0)
+  const top =
+    toolbarHeight ??
+    content.getBoundingClientRect().top + (heading?.offsetHeight ?? 0)
+  root.scrollTop += row.getBoundingClientRect().top - top
   return true
 }
 
@@ -48,9 +58,13 @@ export function PlanAgenda({ week: asked }: { week?: string }) {
   const { from: week } = weekShown(asked, clock)
   const navigate = useNavigate()
   const client = useQueryClient()
-  const scroller = React.useRef<HTMLDivElement>(null)
-  const initialDayShown = React.useRef(false)
-  const beforePrepend = React.useRef<number | null>(null)
+  const mobile = useIsMobile()
+  const contentRef = React.useRef<HTMLDivElement>(null)
+  const actionsRef = React.useRef<HTMLDivElement>(null)
+  const positionedRoot = React.useRef<Element | null>(null)
+  const beforePrepend = React.useRef<{ root: Element; height: number } | null>(
+    null
+  )
   const loadingMore = React.useRef(false)
   const lastScrollTop = React.useRef(0)
   const [adding, setAdding] = React.useState<Slot | null>(null)
@@ -101,27 +115,39 @@ export function PlanAgenda({ week: asked }: { week?: string }) {
   }
 
   React.useLayoutEffect(() => {
-    const root = scroller.current
+    const content = contentRef.current
+    if (!content) return
+    const root = scrollRoot(content, mobile)
     if (!root || !firstWeek) return
-    if (beforePrepend.current !== null) {
-      root.scrollTop += root.scrollHeight - beforePrepend.current
+    const previous = beforePrepend.current
+    if (previous?.root === root) {
+      root.scrollTop += root.scrollHeight - previous.height
       lastScrollTop.current = root.scrollTop
-      beforePrepend.current = null
-    } else if (!initialDayShown.current) {
-      const day = asked ?? clock.today
-      initialDayShown.current = showDay(root, day)
-      if (initialDayShown.current) setVisibleDay(day)
     }
-  }, [asked, clock.today, firstWeek])
+    beforePrepend.current = null
+    if (positionedRoot.current !== root) {
+      const day = asked ?? clock.today
+      const toolbarHeight = mobile
+        ? (actionsRef.current?.offsetHeight ?? 0)
+        : undefined
+      if (showDay(content, root, day, toolbarHeight)) {
+        positionedRoot.current = root
+        lastScrollTop.current = root.scrollTop
+        setVisibleDay(day)
+      }
+    }
+  }, [asked, clock.today, firstWeek, mobile])
 
   async function loadMore(earlier: boolean) {
     if (loadingMore.current || plan.isFetching) return
-    const root = scroller.current
+    const content = contentRef.current
+    if (!content) return
+    const root = scrollRoot(content, mobile)
     if (!root) return
     loadingMore.current = true
     try {
       if (earlier) {
-        beforePrepend.current = root.scrollHeight
+        beforePrepend.current = { root, height: root.scrollHeight }
         const result = await plan.fetchPreviousPage()
         if (result.isFetchPreviousPageError) beforePrepend.current = null
       } else {
@@ -132,46 +158,58 @@ export function PlanAgenda({ week: asked }: { week?: string }) {
     }
   }
 
-  function loadNearEdge({ currentTarget }: React.UIEvent<HTMLDivElement>) {
-    const goingUp = currentTarget.scrollTop < lastScrollTop.current
-    lastScrollTop.current = currentTarget.scrollTop
-    const top =
-      currentTarget.getBoundingClientRect().top +
-      (currentTarget.querySelector("h2")?.offsetHeight ?? 0)
+  function loadNearEdge() {
+    const content = contentRef.current
+    if (!content) return
+    const root = scrollRoot(content, mobile)
+    if (!root) return
+    const goingUp = root.scrollTop < lastScrollTop.current
+    lastScrollTop.current = root.scrollTop
+    const top = mobile
+      ? (actionsRef.current?.getBoundingClientRect().bottom ?? 0)
+      : content.getBoundingClientRect().top +
+        (content.querySelector("h2")?.offsetHeight ?? 0)
     const firstVisible = Array.from(
-      currentTarget.querySelectorAll<HTMLElement>("[data-agenda-date]")
+      content.querySelectorAll<HTMLElement>("[data-agenda-date]")
     ).find((day) => day.getBoundingClientRect().bottom > top)
     if (firstVisible?.dataset.agendaDate) {
       setVisibleDay(firstVisible.dataset.agendaDate)
     }
 
-    if (
-      goingUp &&
-      currentTarget.scrollTop < 120 &&
-      !plan.isFetchPreviousPageError
-    ) {
+    if (goingUp && root.scrollTop < 120 && !plan.isFetchPreviousPageError) {
       void loadMore(true)
     } else if (
       !goingUp &&
-      currentTarget.scrollHeight -
-        currentTarget.scrollTop -
-        currentTarget.clientHeight <
-        160 &&
+      root.scrollHeight - root.scrollTop - root.clientHeight < 160 &&
       !plan.isFetchNextPageError
     ) {
       void loadMore(false)
     }
   }
 
+  const onPageScroll = React.useEffectEvent(loadNearEdge)
+  React.useEffect(() => {
+    if (!mobile) return
+    const onScroll = () => onPageScroll()
+    window.addEventListener("scroll", onScroll, { passive: true })
+    return () => window.removeEventListener("scroll", onScroll)
+  }, [mobile])
+
   function goToToday() {
-    if (scroller.current && showDay(scroller.current, clock.today)) {
+    const content = contentRef.current
+    const root = content && scrollRoot(content, mobile)
+    const toolbarHeight = mobile
+      ? (actionsRef.current?.offsetHeight ?? 0)
+      : undefined
+    if (content && root && showDay(content, root, clock.today, toolbarHeight)) {
       setVisibleDay(clock.today)
-      lastScrollTop.current = scroller.current.scrollTop
+      lastScrollTop.current = root.scrollTop
       return
     }
     void navigate({
       to: "/plan",
       search: { view: "agenda", week: clock.today },
+      resetScroll: false,
     })
   }
 
@@ -190,26 +228,27 @@ export function PlanAgenda({ week: asked }: { week?: string }) {
         selection={selection}
         onToday={goToToday}
         onSelectWeek={selectWeek}
+        actionsRef={actionsRef}
       />
       <div
-        ref={scroller}
+        ref={contentRef}
         role="region"
         aria-label={t("plan.agenda.view")}
-        tabIndex={0}
-        onScroll={loadNearEdge}
-        className="h-[min(72dvh,52rem)] overflow-y-auto overscroll-contain [overflow-anchor:none]"
+        tabIndex={mobile ? undefined : 0}
+        onScroll={mobile ? undefined : loadNearEdge}
+        className="[overflow-anchor:none] md:h-[min(72dvh,52rem)] md:overflow-y-auto md:overscroll-contain"
       >
         {plan.data && (
           <MealDragProvider
             entries={entries}
             disabled={selection.selecting}
-            scrollRoot={scroller}
+            scrollRoot={mobile ? undefined : contentRef}
           >
             <div className="grid gap-5 p-1">
               {plan.data.pages.flatMap((page) =>
                 page.weeks.map((start) => (
                   <section key={start} className="grid gap-5">
-                    <h2 className="sticky top-0 z-10 bg-background py-2 text-sm font-semibold">
+                    <h2 className="bg-background py-2 text-sm font-semibold md:sticky md:top-0 md:z-10">
                       {formatWeek(start, i18n.language)}
                     </h2>
                     {weekDays(start).map((date) => (

@@ -46,7 +46,7 @@ Themes are not absolute restrictions: if no eligible recipe fits a theme, Merran
 
 ## Fill the week
 
-1. Open **Plan → Fill the week** on the current or a future week.
+1. Open **Plan** on the current or a future week and choose **Fill the week** (**Fill week** on a phone).
 2. Choose which of the enabled meal types to fill. Dinner is initially selected when enabled.
 3. Review each proposed meal and its reason. Use **Something else for…** to try another idea or **Leave…empty** to omit a slot.
 4. Choose **Add … meals** to put the remaining ideas on the plan.

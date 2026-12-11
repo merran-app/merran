@@ -1429,6 +1429,7 @@
     "planned": "{{name}} eingeplant.",
     "fill": {
       "button": "Woche füllen",
+      "shortButton": "Woche füllen",
       "title": "Woche füllen",
       "description": "Hier findest du Ideen aus deinen Rezepten für Mahlzeiten, die ab heute noch offen sind. Was dir nicht zusagt, kannst du austauschen.",
       "meals": "Mahlzeiten für Vorschläge",

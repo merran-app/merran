@@ -1429,6 +1429,7 @@
     "planned": "Planned {{name}}.",
     "fill": {
       "button": "Fill the week",
+      "shortButton": "Fill week",
       "title": "Fill the week",
       "description": "Ideas from your recipes for the empty meals, from today on. Swap any you don't fancy.",
       "meals": "Meals to fill",

@@ -28,6 +28,8 @@ import {
   useSelectionKeepOnly,
   type Selection,
 } from "@/features/select/use-selection"
+import { useIsMobile } from "@/hooks/use-mobile"
+import { cn } from "@/lib/utils"
 
 import { MoveMealsDialog } from "./change-meal-dialog"
 import { FillWeekDialog } from "./fill-week-dialog"
@@ -49,6 +51,7 @@ export function PlanHeader({
   selection,
   onToday,
   onSelectWeek,
+  actionsRef,
 }: {
   view: PlanView
   switchDay?: string
@@ -60,8 +63,10 @@ export function PlanHeader({
   selection: Selection
   onToday: () => void
   onSelectWeek?: (week: string) => void
+  actionsRef?: React.Ref<HTMLDivElement>
 }) {
   const { t, i18n } = useTranslation()
+  const mobile = useIsMobile()
   const actions = usePlanActions()
   const [dialog, setDialog] = React.useState<WeekDialog | null>(null)
   const [menu, setMenu] = React.useState<{
@@ -95,27 +100,48 @@ export function PlanHeader({
         description={t("plan.agenda.actionWeek", {
           range: formatWeek(week, i18n.language),
         })}
+        className={cn(
+          "max-md:contents",
+          !selection.selecting && "md:flex-wrap"
+        )}
+        actionsRef={actionsRef}
+        actionsClassName={cn(
+          "max-md:sticky max-md:top-0 max-md:z-20 max-md:-mx-4 max-md:mt-2 max-md:mb-3 max-md:gap-1 max-md:bg-background max-md:px-2 max-md:pt-[calc(env(safe-area-inset-top)+0.5rem)] max-md:pb-2",
+          selection.selecting ? "max-md:justify-between" : "flex-nowrap"
+        )}
         actions={
           <>
             {selection.selecting ? (
               <SelectionHeader selection={selection} allIds={ids} />
             ) : (
               <>
-                <Button onClick={onToday}>{t("plan.today")}</Button>
+                <Button
+                  className="max-[359px]:text-xs max-md:min-h-11 max-md:min-w-11 max-md:grow max-md:px-1.5"
+                  onClick={onToday}
+                >
+                  {t("plan.today")}
+                </Button>
                 <Button
                   variant="outline"
+                  className="max-[359px]:text-xs max-md:min-h-11 max-md:grow max-md:px-1.5"
                   disabled={!fillable}
                   onClick={() => setDialog({ kind: "fill", week })}
                 >
-                  <HugeiconsIcon
-                    icon={MagicWand01Icon}
-                    strokeWidth={2}
-                    data-icon="inline-start"
-                  />
-                  {t("plan.fill.button")}
+                  {!mobile && (
+                    <HugeiconsIcon
+                      icon={MagicWand01Icon}
+                      strokeWidth={2}
+                      data-icon="inline-start"
+                    />
+                  )}
+                  {t(mobile ? "plan.fill.shortButton" : "plan.fill.button")}
                 </Button>
-                <div className="flex shrink-0 items-center gap-2">
-                  <PlanViewSwitch view={view} week={switchDay} />
+                <div className="contents min-w-0 md:flex md:shrink-0 md:items-center md:gap-2">
+                  <PlanViewSwitch
+                    view={view}
+                    week={switchDay}
+                    className="max-md:grow"
+                  />
                   <DropdownMenu
                     onOpenChange={(open) =>
                       setMenu(open ? { week, ready: weekReady } : null)
@@ -126,6 +152,7 @@ export function PlanHeader({
                         <Button
                           variant="outline"
                           size="icon"
+                          className="max-md:size-11"
                           aria-label={t("plan.more")}
                         />
                       }
