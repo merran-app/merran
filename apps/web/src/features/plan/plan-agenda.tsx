@@ -232,11 +232,13 @@ export function PlanAgenda({ week: asked }: { week?: string }) {
       />
       <div
         ref={contentRef}
+        data-plan-view="agenda"
         role="region"
         aria-label={t("plan.agenda.view")}
         tabIndex={mobile ? undefined : 0}
         onScroll={mobile ? undefined : loadNearEdge}
-        className="[overflow-anchor:none] md:h-[min(72dvh,52rem)] md:overflow-y-auto md:overscroll-contain"
+        // Contain the absolutely positioned meal drag announcements.
+        className="[overflow-anchor:none] md:relative md:min-h-0 md:flex-1 md:overflow-y-auto md:overscroll-contain"
       >
         {plan.data && (
           <MealDragProvider

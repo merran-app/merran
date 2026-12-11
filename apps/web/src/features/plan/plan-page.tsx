@@ -127,7 +127,7 @@ export function PlanPage({ week: asked }: { week?: string }) {
         selection={selection}
         onToday={() => void navigate({ to: "/plan", search: { view: "week" } })}
       />
-      <div className="grid min-w-0 grid-cols-1 gap-5">
+      <div data-plan-view="week" className="grid min-w-0 grid-cols-1 gap-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <Button

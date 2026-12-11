@@ -22,14 +22,14 @@ export function AppShell() {
       <TourProvider>
         <AssistantProvider>
           <AfterCookingProvider>
-            <SidebarProvider>
+            <SidebarProvider className="md:has-data-[plan-view=agenda]:h-dvh">
               <AppSidebar />
               <SidebarInset>
                 <TopBar />
                 {/* Bottom padding keeps content clear of the phone's tab bar. */}
                 <main
                   data-tour="page"
-                  className="mx-auto w-full max-w-7xl flex-1 px-4 pb-28 md:px-8 md:pb-12"
+                  className="mx-auto w-full max-w-7xl flex-1 px-4 pb-28 md:px-8 md:pb-12 md:has-data-[plan-view]:pb-2 md:has-data-[plan-view=agenda]:flex md:has-data-[plan-view=agenda]:min-h-0 md:has-data-[plan-view=agenda]:flex-col"
                 >
                   <AutomaticTour />
                   <Outlet />
