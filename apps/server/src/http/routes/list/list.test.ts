@@ -550,6 +550,31 @@ describe("adding from the plan", () => {
     await clearAll()
   })
 
+  test("reads an every-week amount as one typed onto the list", async () => {
+    const add = async (name: string, amount: string) =>
+      (await (await kyle.post("/api/list/every-week", { name, amount })).json())
+        .id as string
+    const weekly = [
+      await add("Frozen pizza", "2"),
+      await add("Paper towels", "half a pack"),
+    ]
+    expect(await fromPlan()).toMatchObject({ everyWeek: 2 })
+    // A number is a quantity, as a store's cart counts it.
+    expect(await find("Frozen pizza")).toMatchObject({
+      amount: "2",
+      quantity: 2,
+      amountText: null,
+    })
+    // Words stay as written.
+    expect(await find("Paper towels")).toMatchObject({
+      amount: "half a pack",
+      quantity: null,
+      amountText: "half a pack",
+    })
+    for (const id of weekly) await kyle.delete(`/api/list/every-week/${id}`)
+    await clearAll()
+  })
+
   test("leaves off what's always on hand", async () => {
     expect(
       await (await kyle.get("/api/households/current/on-hand")).json()

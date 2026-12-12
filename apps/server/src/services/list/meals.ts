@@ -7,6 +7,7 @@ import {
   isDay,
   joinAmounts,
   onHandTest,
+  readAmount,
   subtractAmounts,
 } from "@merran/shared"
 import type { EntityManager } from "@mikro-orm/sql"
@@ -359,7 +360,9 @@ export async function addEveryWeek(em: EntityManager, householdId: string) {
       list: item.list ?? routed[index]!,
       foodKey: keyOf(item.name),
       name: item.name,
-      amountText: item.amountText ?? null,
+      // Read as if typed onto the list, so "2" is two and a store's cart
+      // gets two; "half a bag" stays as written.
+      ...readAmount(item.amountText ?? ""),
       aisle: item.aisle ?? guessed[index] ?? null,
       source: "every-week",
     })
