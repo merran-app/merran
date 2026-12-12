@@ -209,9 +209,12 @@ export async function pickKrogerProduct(
   if (!item) {
     throw new AppError("not_found", "item_not_found", "That isn't on the list.")
   }
-  const before = (
-    await em.findOne(StoreProduct, { store: KROGER, food: foodOf(item) })
-  )?.product
+  // As it was before this pick, which may change the same row.
+  const was = await em.findOne(StoreProduct, {
+    store: KROGER,
+    food: foodOf(item),
+  })
+  const before = was ? { product: was.product, chosen: was.chosen } : undefined
   const row = await saveKrogerProduct(deps, em, {
     householdId: options.householdId,
     food: foodOf(item),

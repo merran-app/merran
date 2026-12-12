@@ -1010,6 +1010,44 @@ describe("Kroger", () => {
     await kyle.delete("/api/stores/products/kroger?food=chicken%20thigh")
   })
 
+  test("rows showing Merran's suggestion take a pick for one of them", async () => {
+    const add = async (text: string) =>
+      (await (await kyle.post("/api/list/items", { text })).json()).id as string
+    // Searched as typed: the fake store knows "chicken thighs".
+    const plain = await add("chicken thighs")
+    const skin = await add("Chicken thighs with skin")
+    const lines = async () =>
+      (await (await kyle.get("/api/stores/kroger/basket")).json()).lines as {
+        itemId: string
+        product: { id: string } | null
+        suggested: boolean
+      }[]
+    const lineOf = (all: Awaited<ReturnType<typeof lines>>, id: string) =>
+      all.find((line) => line.itemId === id)
+
+    // Nobody has chosen for chicken thigh: both show Merran's suggestion.
+    let now = await lines()
+    expect(lineOf(now, plain)).toMatchObject({
+      suggested: true,
+      product: { id: "chicken1" },
+    })
+
+    // A suggestion is no one's choice, so it isn't kept on the other row:
+    // that row takes the pick, which is the food's now.
+    await kyle.put(`/api/stores/kroger/products/${skin}`, {
+      productId: "chicken2",
+    })
+    now = await lines()
+    expect(lineOf(now, plain)).toMatchObject({
+      suggested: false,
+      product: { id: "chicken2" },
+    })
+    expect(lineOf(now, skin)).toMatchObject({ product: { id: "chicken2" } })
+
+    for (const id of [plain, skin]) await kyle.delete(`/api/list/items/${id}`)
+    await kyle.delete("/api/stores/products/kroger?food=chicken%20thigh")
+  })
+
   test("refreshes the account's token, and asks for a new link when Kroger won't", async () => {
     const expire = async () => {
       const em = database.em.fork()

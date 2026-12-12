@@ -98,18 +98,20 @@ export function refreshRowProducts(
 /**
  * A person's pick for one row, kept with the row: it's what that row shows
  * and sends, whatever's picked for others of its food. The others of its
- * food on the list with nothing of their own keep the product they showed
- * (`before`, the household's for the food until now), so picking for one
- * row changes no other.
+ * food on the list with nothing of their own keep the product a person
+ * chose for it (`before`, the household's for the food until now), so
+ * picking for one row changes no other. Merran's suggestion isn't kept
+ * that way: it isn't anyone's choice, so those rows take this pick, as
+ * the household's for the food from now on.
  */
 export async function pickForRow(
   em: EntityManager,
   item: ShoppingItem,
   store: string,
   product: Product,
-  before: Product | undefined
+  before: Kept | undefined
 ) {
-  if (before && before.id !== product.id) {
+  if (before?.chosen && before.product.id !== product.id) {
     const food = foodOf(item)
     const others = await em.find(ShoppingItem, {
       checked: false,
@@ -117,7 +119,7 @@ export async function pickForRow(
     })
     for (const other of others) {
       if (foodOf(other) !== food || other.products?.[store]) continue
-      other.products = { ...other.products, [store]: before }
+      other.products = { ...other.products, [store]: before.product }
     }
   }
   item.products = { ...item.products, [store]: product }
