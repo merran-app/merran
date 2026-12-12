@@ -2,7 +2,7 @@ import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { expect, test } from "vitest"
-import { openDatabase } from "./orm.ts"
+import { migrate, openDatabase } from "./orm.ts"
 
 /** One pragma's value, read back from the open connection. */
 async function pragma(
@@ -34,5 +34,22 @@ test("SQLite's settings are applied when it opens", async () => {
     // from under it.
     await database.close()
     await rm(folder, { recursive: true, force: true })
+  }
+})
+
+test("an analyzed SQLite database takes new migrations", async () => {
+  // `pragma optimize` makes SQLite's statistics tables, whose columns have no
+  // type. Migrating must not read the schema back, which fails on them.
+  const database = await openDatabase({ kind: "sqlite", file: ":memory:" })
+
+  try {
+    const pending = await database.migrator.getPending()
+    const older = pending.at(-2)?.name
+    await database.migrator.up({ to: older })
+    await database.em.getConnection().execute("analyze")
+
+    expect(await migrate(database)).toEqual([pending.at(-1)?.name])
+  } finally {
+    await database.close()
   }
 })

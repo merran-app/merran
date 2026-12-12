@@ -69,6 +69,11 @@ function options(kind: DatabaseConfig["kind"]) {
       snapshot: true,
       // Not named after the database, so every run finds the same one.
       snapshotName: ".snapshot",
+      // Only `db:migration` writes the snapshot, from the entities. Migrating
+      // would otherwise read the database's schema back to refresh it, which
+      // fails on SQLite's statistics tables (`pragma optimize` makes them),
+      // and a running server has no business writing into its own folder.
+      snapshotOnMigrate: false,
       silent: true,
     },
     // Always work through a fork: one per request, or forHousehold().
