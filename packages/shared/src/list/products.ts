@@ -74,6 +74,25 @@ export function readProductSize(size: string | null | undefined): Held[] {
   return held
 }
 
+/** Bought by the pack whatever's in it: a can of tomatoes is one can. */
+export const PACK_UNITS: ReadonlySet<string> = new Set([
+  "can",
+  "jar",
+  "package",
+  "box",
+  "bag",
+  "bottle",
+  "container",
+  "carton",
+  "tub",
+  "envelope",
+  "block",
+  "loaf",
+  "sleeve",
+  "bunch",
+  "head",
+])
+
 /**
  * How many of a product an amount on the list needs, and whether that's
  * sure: "2 lb" of a "1 lb" pack is 2; 3 eggs from a "12 ct" box is 1. Up to
@@ -113,8 +132,9 @@ export function packagesFor(
     }
   }
   if (!held || held.amount <= 0) {
-    // A count with nothing said: sold one at a time, most likely.
-    return kind === "count" && !unit
+    // A count with nothing said: sold one at a time, most likely. So are
+    // packs: 2 bags of frozen spinach are two of a "12 oz" bag.
+    return kind === "count" && (!unit || PACK_UNITS.has(unit.id))
       ? { packages: clamp(Math.ceil(quantity)), sure: false }
       : { packages: 1, sure: false }
   }

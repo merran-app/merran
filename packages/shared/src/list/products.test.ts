@@ -51,6 +51,25 @@ describe("how many to buy", () => {
     })
   })
 
+  test("so many packs, whatever's in each", () => {
+    // Two bags are two bags, though the size says a weight.
+    expect(
+      packagesFor({ quantity: 2, unit: "bag" }, "3 lb", "frozen chicken thigh")
+    ).toEqual({ packages: 2, sure: false })
+    expect(
+      packagesFor({ quantity: 3, unit: "package" }, "15.7 oz", "pizza")
+    ).toEqual({ packages: 3, sure: false })
+    // A pack of several, when the size says how many: 2 cans of a 6 ct.
+    expect(
+      packagesFor({ quantity: 2, unit: "can" }, "6 ct / 12 fl oz")
+    ).toEqual({ packages: 1, sure: true })
+    // Not a pack: 2 cups of something sold by weight is still one, unsure.
+    expect(packagesFor({ quantity: 2, unit: "cup" }, "3 lb")).toEqual({
+      packages: 1,
+      sure: false,
+    })
+  })
+
   test("so many of something sold by weight, by what one weighs", () => {
     // 13 carrots at 70 g are 910 g: two 1 lb bags, not thirteen.
     expect(packagesFor({ quantity: 13, unit: null }, "1 lb", "carrot")).toEqual(

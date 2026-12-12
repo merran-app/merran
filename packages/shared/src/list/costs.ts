@@ -3,7 +3,7 @@ import { gramsEach } from "../foods/vocabulary.ts"
 import { guessAisle } from "./aisles.ts"
 import { amountRatio, type Amount } from "./amounts.ts"
 import { lineFoods, type LineFood } from "./food.ts"
-import { priceNow, type StoreProduct } from "./products.ts"
+import { PACK_UNITS, priceNow, type StoreProduct } from "./products.ts"
 
 // What things cost at the household's store: a pack's size as an amount,
 // how many packs an amount takes, and what a recipe comes to from its
@@ -49,25 +49,6 @@ export function sizeAmount(size: string | null | undefined): Amount | null {
   const unit = SIZE_UNITS[word] ?? SIZE_UNITS[word.replace(/\s/g, "")] ?? null
   return { quantity: Number(found[1]), unit }
 }
-
-/** Bought by the pack whatever's in it: a can of tomatoes is one can. */
-const PACK_UNITS = new Set([
-  "can",
-  "jar",
-  "package",
-  "box",
-  "bag",
-  "bottle",
-  "container",
-  "carton",
-  "tub",
-  "envelope",
-  "block",
-  "loaf",
-  "sleeve",
-  "bunch",
-  "head",
-])
 
 /**
  * How many packs of a product an amount of a food takes, as a fraction:
