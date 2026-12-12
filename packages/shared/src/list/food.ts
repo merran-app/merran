@@ -11,7 +11,7 @@ import { aisleByWords } from "./aisles.ts"
  * Bumped whenever keys are made differently, so the ones the server keeps
  * (on lists, in the pantry, for aisles and store products) are made again.
  */
-export const FOOD_KEYS_VERSION = 10
+export const FOOD_KEYS_VERSION = 11
 
 /** Words that describe a size or freshness, not a different thing to buy. */
 const DESCRIPTORS =
