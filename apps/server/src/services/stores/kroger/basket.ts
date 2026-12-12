@@ -5,6 +5,10 @@ import {
   itemsToGet,
   amountOf,
   foodOf,
+  pickForRow,
+  productFor,
+  refreshRowProducts,
+  rowProducts,
 } from "../basket/items.ts"
 import { choose } from "../basket/products.ts"
 import { recordPrices } from "../basket/prices.ts"
@@ -102,10 +106,14 @@ export async function krogerBasket(
     )
   )
 
-  // Today's prices for what's kept.
-  if (kept.size > 0) {
+  // Today's prices for what's kept, and for rows' own picks.
+  const ids = new Set([
+    ...[...kept.values()].map((row) => row.product.id),
+    ...rowProducts(items, KROGER).map((product) => product.id),
+  ])
+  if (ids.size > 0) {
     const fresh = await productsById(deps.fetcher, app, {
-      ids: [...kept.values()].map((row) => row.product.id),
+      ids: [...ids],
       location,
     }).catch(() => [])
     const byId = new Map(fresh.map((product) => [product.id, product]))
@@ -113,11 +121,16 @@ export async function krogerBasket(
       const now = byId.get(row.product.id)
       if (now) row.product = now
     }
+    refreshRowProducts(items, KROGER, byId)
     await recordPrices(em, who.householdId, fresh, KROGER)
   }
 
-  // Picks for the rest.
-  const missing = foods.filter((food) => !kept.has(food))
+  // Picks for the rest: foods with a row that has nothing of its own.
+  const missing = foods.filter(
+    (food) =>
+      !kept.has(food) &&
+      items.some((item) => foodOf(item) === food && !item.products?.[KROGER])
+  )
   if (missing.length > 0) {
     const firsts = missing.map((food) =>
       items.find((item) => foodOf(item) === food)!
@@ -152,7 +165,10 @@ export async function krogerBasket(
   await em.flush()
   const sales = await judgeSales(
     em,
-    [...kept.values()].map((row) => row.product),
+    [
+      ...[...kept.values()].map((row) => row.product),
+      ...rowProducts(items, KROGER),
+    ],
     await householdToday(em, who.householdId)
   )
 
@@ -163,7 +179,7 @@ export async function krogerBasket(
     linked: Boolean(connection.account && !connection.broken),
     sentAt: connection.lastSent?.at ?? null,
     lines: items.map((item) =>
-      lineFor(item, kept.get(foodOf(item)), connection, sales)
+      lineFor(item, productFor(item, KROGER, kept), connection, sales)
     ),
   }
 }
@@ -179,8 +195,9 @@ export async function searchKroger(
 }
 
 /**
- * The product a person picked for a thing on the list: kept for its food
- * from now on, and never replaced by itself.
+ * The product a person picked for a thing on the list: that row's, so it's
+ * what the row sends, and kept for its food from now on, never replaced by
+ * itself. Other rows of the food keep the product they showed.
  */
 export async function pickKrogerProduct(
   deps: BasketDeps,
@@ -192,11 +209,16 @@ export async function pickKrogerProduct(
   if (!item) {
     throw new AppError("not_found", "item_not_found", "That isn't on the list.")
   }
+  const before = (
+    await em.findOne(StoreProduct, { store: KROGER, food: foodOf(item) })
+  )?.product
   const row = await saveKrogerProduct(deps, em, {
     householdId: options.householdId,
     food: foodOf(item),
     productId: options.productId,
   })
+  await pickForRow(em, item, KROGER, row.product, before)
+  await em.flush()
   const sales = await judgeSales(
     em,
     [row.product],
@@ -266,13 +288,13 @@ export async function sendKrogerBasket(
   const sent: Record<string, number> = {}
   const details = { ...connection.lastSent?.details }
   for (const line of lines) {
-    const food = foods.get(line.itemId)
-    const row = food ? kept.get(food) : undefined
+    const item = items.find((item) => item.id === line.itemId)
+    // The row's own pick, else the household's for its food.
+    const row = item ? productFor(item, KROGER, kept) : undefined
     const upc = row?.product.upc
-    if (!row || !upc) continue
+    if (!item || !row || !upc) continue
     byUpc.set(upc, (byUpc.get(upc) ?? 0) + line.packages)
     sent[line.itemId] = line.packages
-    const item = items.find((item) => item.id === line.itemId)!
     details[item.id] = sentDetails(item, row.product, amountOf(item))
     row.chosen = true
   }

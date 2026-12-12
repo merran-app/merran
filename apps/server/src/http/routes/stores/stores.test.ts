@@ -115,6 +115,16 @@ const PRODUCTS: Record<string, FakeProduct[]> = {
       promo: 3.99,
     },
   ],
+  "skin-on chicken thighs": [
+    {
+      productId: "chicken2",
+      upc: "0020000000003",
+      description: "Foster Farms Bone-In Skin-On Chicken Thighs",
+      brand: "Foster Farms",
+      size: "1 lb",
+      regular: 2.99,
+    },
+  ],
   // A search for tomatoes finds a lipstick too.
   "canned tomatoes": [
     {
@@ -923,6 +933,81 @@ describe("Kroger", () => {
     expect(await progress(milk)).toMatchObject({
       deliveries: [{ packages: 2, changed: false }],
     })
+  })
+
+  test("two rows of one food keep a product each, as shown and as sent", async () => {
+    const add = async (text: string) => {
+      const res = await kyle.post("/api/list/items", { text })
+      expect(res.status, await res.clone().text()).toBe(201)
+      return (await res.json()).id as string
+    }
+    // One food, chicken thigh, with the household's product for it.
+    await kyle.put("/api/stores/products/kroger", {
+      food: "chicken thigh",
+      productId: "chicken1",
+    })
+    const boneless = await add("Boneless chicken thighs")
+    const skin = await add("Chicken thighs with skin")
+    const lines = async () =>
+      (await (await kyle.get("/api/stores/kroger/basket")).json()).lines as {
+        itemId: string
+        product: { id: string } | null
+        suggested: boolean
+      }[]
+    const productOf = (all: Awaited<ReturnType<typeof lines>>, id: string) =>
+      all.find((line) => line.itemId === id)?.product?.id
+    let now = await lines()
+    expect(productOf(now, boneless)).toBe("chicken1")
+    expect(productOf(now, skin)).toBe("chicken1")
+
+    // Picking for one row changes that row, and no other.
+    const picked = await kyle.put(`/api/stores/kroger/products/${skin}`, {
+      productId: "chicken2",
+    })
+    expect(picked.status, await picked.clone().text()).toBe(200)
+    expect(await picked.json()).toMatchObject({
+      itemId: skin,
+      suggested: false,
+      product: { id: "chicken2" },
+    })
+    now = await lines()
+    expect(productOf(now, boneless)).toBe("chicken1")
+    expect(productOf(now, skin)).toBe("chicken2")
+
+    // Each is priced as its own product: $3.99 on sale, and $2.99.
+    const prices = (await (await kyle.get("/api/stores/list-prices")).json())
+      .items
+    expect(prices[boneless]).toMatchObject({ total: 399 })
+    expect(prices[skin]).toMatchObject({
+      total: 299,
+      product: "Foster Farms Bone-In Skin-On Chicken Thighs",
+    })
+
+    // And each goes to the cart as what it showed.
+    const sent = await kyle.post("/api/stores/kroger/send", {
+      lines: [
+        { itemId: boneless, packages: 1 },
+        { itemId: skin, packages: 1 },
+      ],
+    })
+    expect(sent.status, await sent.clone().text()).toBe(200)
+    expect(kroger.carts.at(-1)?.items).toEqual([
+      { upc: "0020000000002", quantity: 1, modality: "DELIVERY" },
+      { upc: "0020000000003", quantity: 1, modality: "DELIVERY" },
+    ])
+
+    // The last pick is the food's from now on: a new row of it starts there.
+    const another = await add("Chicken thighs")
+    expect(productOf(await lines(), another)).toBe("chicken2")
+
+    // A row renamed to another food leaves its pick behind.
+    await kyle.patch(`/api/list/items/${skin}`, { name: "Ground beef" })
+    expect(productOf(await lines(), skin)).toBe("beef1")
+
+    for (const id of [boneless, skin, another]) {
+      await kyle.delete(`/api/list/items/${id}`)
+    }
+    await kyle.delete("/api/stores/products/kroger?food=chicken%20thigh")
   })
 
   test("refreshes the account's token, and asks for a new link when Kroger won't", async () => {

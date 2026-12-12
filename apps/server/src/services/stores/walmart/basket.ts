@@ -4,6 +4,10 @@ import {
   itemsLeft,
   itemsToGet,
   lineFor,
+  pickForRow,
+  productFor,
+  refreshRowProducts,
+  rowProducts,
 } from "../basket/items.ts"
 import {
   shoppingName,
@@ -72,15 +76,19 @@ export async function walmartBasket(
   await em.flush()
   const sales = await judgeSales(
     em,
-    [...kept.values()].map((row) => row.product),
+    [
+      ...[...kept.values()].map((row) => row.product),
+      ...rowProducts(items, WALMART),
+    ],
     await householdToday(em, householdId),
     WALMART
   )
-  // Each food once: two lines of milk are one search.
+  // Each food once: two lines of milk are one search. A row with its own
+  // pick needs none.
   const toFind = new Map<string, { itemId: string; words: string }>()
   for (const item of items) {
     const food = foodOf(item)
-    if (kept.has(food) || toFind.has(food)) continue
+    if (item.products?.[WALMART] || kept.has(food) || toFind.has(food)) continue
     // The food as it's bought: "Pinch of salt" is salt.
     toFind.set(food, { itemId: item.id, words: shoppingName(item.name) })
   }
@@ -89,7 +97,7 @@ export async function walmartBasket(
     cartUrl: WALMART_CART_URL,
     sentAt: connection.lastSent?.at ?? null,
     lines: items.map((item) =>
-      lineFor(item, kept.get(foodOf(item)), connection, sales)
+      lineFor(item, productFor(item, WALMART, kept), connection, sales)
     ),
     toFind: [...toFind.values()],
   }
@@ -122,11 +130,21 @@ export async function walmartFound(
     found.flatMap((one) => one.products),
     WALMART
   )
+  // Rows' own picks, as Walmart has them today.
+  refreshRowProducts(
+    [...items.values()],
+    WALMART,
+    new Map(
+      found
+        .flatMap((one) => one.products)
+        .map((product) => [product.id, product])
+    )
+  )
   const kept = await keptFor(em, [...items.values()].map(foodOf))
   const asks: { food: string; text: string; products: Product[] }[] = []
   for (const { itemId, products } of found) {
     const item = items.get(itemId)
-    if (!item || products.length === 0) continue
+    if (!item || products.length === 0 || item.products?.[WALMART]) continue
     const food = foodOf(item)
     const row = kept.get(food)
     if (row?.chosen) {
@@ -192,8 +210,9 @@ export async function walmartOptions(
 }
 
 /**
- * A product a person picked at Walmart for a thing on the list: kept for
- * its food from now on, and never replaced by Merran's picks.
+ * A product a person picked at Walmart for a thing on the list: that row's,
+ * so it's what the row sends, and kept for its food from now on, never
+ * replaced by Merran's picks. Other rows of the food keep what they showed.
  */
 export async function pickWalmartProduct(
   deps: StoreDeps,
@@ -204,11 +223,16 @@ export async function pickWalmartProduct(
   if (!item) {
     throw new AppError("not_found", "item_not_found", "That isn't on the list.")
   }
+  const before = (
+    await em.findOne(StoreProduct, { store: WALMART, food: foodOf(item) })
+  )?.product
   const row = await saveWalmartProduct(deps, em, {
     householdId: options.householdId,
     food: foodOf(item),
     product: options.product,
   })
+  await pickForRow(em, item, WALMART, row.product, before)
+  await em.flush()
   const connection = await connectionOf(em, options.householdId, WALMART)
   const sales = await judgeSales(
     em,
@@ -271,7 +295,20 @@ export async function walmartSent(
   const seen: Product[] = []
   for (const line of lines) {
     const item = items.get(line.itemId)
+    const own = item?.products?.[WALMART]
     const row = item ? kept.get(foodOf(item)) : undefined
+    if (item && own) {
+      // The row's own pick, as its page showed it.
+      const product =
+        line.product && line.product.id === own.id ? line.product : own
+      if (product !== own) {
+        item.products = { ...item.products, [WALMART]: product }
+        seen.push(product)
+      }
+      sent[line.itemId] = line.packages
+      details[item.id] = sentDetails(item, product, amountOf(item))
+      continue
+    }
     if (!item || !row) continue
     // Only the product it was for: the page read is today's price.
     if (line.product && line.product.id === row.product.id) {

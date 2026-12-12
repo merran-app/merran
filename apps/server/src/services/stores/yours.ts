@@ -118,6 +118,24 @@ export async function sendPlan(
       (connection) => [connection.store, connection]
     )
   )
+  /**
+   * A row's picks, by store: ones picked for the row itself first, then the
+   * household's for its food at the other stores, newest first.
+   */
+  const picksOf = (item: ShoppingItem) => {
+    const own = keys.flatMap((store) => {
+      const product = item.products?.[store]
+      return product ? [{ store, product }] : []
+    })
+    return [
+      ...own,
+      ...picks.filter(
+        (pick) =>
+          pick.food === foodOf(item) &&
+          !own.some((one) => one.store === pick.store)
+      ),
+    ]
+  }
   return {
     stores: stores.map(({ key, name }) => ({
       key,
@@ -131,28 +149,22 @@ export async function sendPlan(
       itemId: item.id,
       name: item.name,
       amount: amountOf(item),
-      picked: picks
-        .filter((pick) => pick.food === foodOf(item))
-        .map((pick) => pick.store),
+      picked: picksOf(item).map((pick) => pick.store),
       sent: keys.filter((key) =>
         Boolean(connections.get(key)?.lastSent?.items[item.id])
       ),
-      products: picks
-        .filter((pick) => pick.food === foodOf(item))
-        .map((pick) => ({
-          store: pick.store,
-          name: pick.product.name,
-          size: pick.product.size,
-          inStock: pick.product.inStock,
-        })),
+      products: picksOf(item).map((pick) => ({
+        store: pick.store,
+        name: pick.product.name,
+        size: pick.product.size,
+        inStock: pick.product.inStock,
+      })),
       deliveries: keys.flatMap((store) => {
         const last = connections.get(store)?.lastSent
         const packages = last?.items[item.id]
         if (!packages) return []
         const detail = last?.details?.[item.id]
-        const current = picks.find(
-          (pick) => pick.food === foodOf(item) && pick.store === store
-        )
+        const current = picksOf(item).find((pick) => pick.store === store)
         return [
           {
             store,

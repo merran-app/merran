@@ -305,6 +305,8 @@ export async function updateItem(
     let pantry: PantryCounts = {}
     const tookFrom = renamed ? await takeBack(tx, item) : null
     if (nameChanged) {
+      // Products picked for it were for the food it was, not a new one.
+      if (keyOf(name) !== item.foodKey) item.products = null
       item.name = name
       item.foodKey = keyOf(name)
     }
