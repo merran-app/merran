@@ -25,14 +25,6 @@ import { ProposalReview } from "@/features/recipes/tidy/proposal-review"
 import type { Proposal } from "@/features/recipes/tidy/queries"
 import { api, ApiError, unwrap } from "@/lib/api/client"
 
-import {
-  Drawer,
-  DrawerContent,
-  DrawerTitle,
-  DrawerDescription,
-} from "@/components/ui/drawer"
-import { useIsMobile } from "@/hooks/use-mobile"
-
 import { proposalQuery } from "./queries"
 import { RecipePreview, type ProposedRecipe } from "./recipe-preview"
 
@@ -72,11 +64,6 @@ export function ProposalCard({
   expanded?: boolean
 }) {
   const { t } = useTranslation()
-  const phone = useIsMobile()
-  const ReviewRoot = phone ? Drawer : Dialog
-  const ReviewContent = phone ? DrawerContent : DialogContent
-  const ReviewTitle = phone ? DrawerTitle : DialogTitle
-  const ReviewDescription = phone ? DrawerDescription : DialogDescription
   const queryClient = useQueryClient()
   const refreshRecipes = useRefreshRecipes()
   const { data: proposal = first } = useQuery({
@@ -220,15 +207,20 @@ export function ProposalCard({
           </span>
         )}
       </div>
-      <ReviewRoot open={reviewing} onOpenChange={setReviewing}>
-        <ReviewContent className="max-h-[90dvh] overflow-hidden p-4 sm:max-w-4xl">
-          <DialogHeader>
-            <ReviewTitle>{proposal.recipe?.name}</ReviewTitle>
-            <ReviewDescription>
+      <Dialog open={reviewing} onOpenChange={setReviewing}>
+        <DialogContent className="flex max-h-[calc(92dvh-1rem)] flex-col gap-3 overflow-hidden sm:max-w-4xl">
+          <DialogHeader className="shrink-0 pe-8">
+            <DialogTitle>{proposal.recipe?.name}</DialogTitle>
+            <DialogDescription>
               {t("recipes.tidy.reviewDescription")}
-            </ReviewDescription>
+            </DialogDescription>
           </DialogHeader>
-          <div className="min-h-0 overflow-y-auto overscroll-contain">
+          <div
+            role="region"
+            aria-label={t("recipes.tidy.review")}
+            tabIndex={0}
+            className="min-h-0 flex-auto overflow-y-auto overscroll-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+          >
             <ProposalReview
               proposal={proposal}
               onDone={() => {
@@ -237,13 +229,8 @@ export function ProposalCard({
               }}
             />
           </div>
-          {phone && (
-            <Button variant="outline" onClick={() => setReviewing(false)}>
-              {t("recipes.tidy.hide")}
-            </Button>
-          )}
-        </ReviewContent>
-      </ReviewRoot>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
