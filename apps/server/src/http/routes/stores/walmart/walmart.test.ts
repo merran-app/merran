@@ -209,6 +209,54 @@ describe("Walmart", () => {
     )
   })
 
+  test("two rows of one food keep a product each, as shown and as sent", async () => {
+    const add = async (text: string) =>
+      (await (await kyle.post("/api/list/items", { text })).json()).id as string
+    const boneless = await add("Boneless chicken thighs")
+    const skin = await add("Chicken thighs with skin")
+    const pick = (itemId: string, id: string, name: string) =>
+      kyle.put(`/api/stores/walmart/products/${itemId}`, {
+        product: product(id, name, { size: "1 lb" }),
+      })
+    const productOf = async (itemId: string) =>
+      (await basket()).lines.find((one) => one.itemId === itemId)?.product?.id
+
+    expect(
+      (await pick(boneless, "t1", "Boneless Skinless Thighs")).status
+    ).toBe(200)
+    expect((await pick(skin, "t2", "Bone-In Skin-On Thighs")).status).toBe(200)
+    expect(await productOf(boneless)).toBe("t1")
+    expect(await productOf(skin)).toBe("t2")
+    // Neither is left to find: each has its own.
+    const toFind = (await basket()).toFind.map((one) => one.itemId)
+    expect(toFind).not.toContain(boneless)
+    expect(toFind).not.toContain(skin)
+
+    // Sent as the page showed each, at its price.
+    const sent = await kyle.post("/api/stores/walmart/sent", {
+      lines: [
+        {
+          itemId: skin,
+          packages: 1,
+          product: product("t2", "Bone-In Skin-On Thighs", {
+            size: "1 lb",
+            price: 249,
+          }),
+        },
+      ],
+    })
+    expect(sent.status, await sent.clone().text()).toBe(200)
+    expect(
+      (await basket()).lines.find((one) => one.itemId === skin)
+    ).toMatchObject({ sent: true, product: { id: "t2", price: 249 } })
+    expect(await productOf(boneless)).toBe("t1")
+
+    for (const id of [boneless, skin]) {
+      await kyle.delete(`/api/list/items/${id}`)
+    }
+    await kyle.delete("/api/stores/products/walmart?food=chicken%20thigh")
+  })
+
   test("reviews just the things asked for: Send's part for Walmart", async () => {
     const { lines } = await basket()
     const milk = lines.find((one) => one.name === "milk")!

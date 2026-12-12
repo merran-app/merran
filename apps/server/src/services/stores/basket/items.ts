@@ -58,9 +58,76 @@ export type BasketLine = {
   sale: { verdict: SaleJudged["verdict"]; usual: number | null } | null
 }
 
+/** A product as a row goes by it, and whether a person picked it. */
+export type Kept = Pick<StoreProduct, "product" | "chosen">
+
+/**
+ * The product for a row at a store: one picked for the row itself, else
+ * the household's for its food.
+ */
+export function productFor(
+  item: ShoppingItem,
+  store: string,
+  byFood: ReadonlyMap<string, Kept>
+): Kept | undefined {
+  const own = item.products?.[store]
+  return own ? { product: own, chosen: true } : byFood.get(foodOf(item))
+}
+
+/** The products picked for rows themselves at a store. */
+export function rowProducts(items: readonly ShoppingItem[], store: string) {
+  return items.flatMap((item) => {
+    const own = item.products?.[store]
+    return own ? [own] : []
+  })
+}
+
+/** Brings rows' own products at a store up to date: today's price. */
+export function refreshRowProducts(
+  items: readonly ShoppingItem[],
+  store: string,
+  fresh: ReadonlyMap<string, Product>
+) {
+  for (const item of items) {
+    const own = item.products?.[store]
+    const now = own ? fresh.get(own.id) : undefined
+    if (now) item.products = { ...item.products, [store]: now }
+  }
+}
+
+/**
+ * A person's pick for one row, kept with the row: it's what that row shows
+ * and sends, whatever's picked for others of its food. The others of its
+ * food on the list with nothing of their own keep the product a person
+ * chose for it (`before`, the household's for the food until now), so
+ * picking for one row changes no other. Merran's suggestion isn't kept
+ * that way: it isn't anyone's choice, so those rows take this pick, as
+ * the household's for the food from now on.
+ */
+export async function pickForRow(
+  em: EntityManager,
+  item: ShoppingItem,
+  store: string,
+  product: Product,
+  before: Kept | undefined
+) {
+  if (before?.chosen && before.product.id !== product.id) {
+    const food = foodOf(item)
+    const others = await em.find(ShoppingItem, {
+      checked: false,
+      id: { $ne: item.id },
+    })
+    for (const other of others) {
+      if (foodOf(other) !== food || other.products?.[store]) continue
+      other.products = { ...other.products, [store]: before.product }
+    }
+  }
+  item.products = { ...item.products, [store]: product }
+}
+
 export function lineFor(
   item: ShoppingItem,
-  kept: StoreProduct | undefined,
+  kept: Kept | undefined,
   connection: StoreConnection,
   sales: Map<string, SaleJudged>
 ): BasketLine {

@@ -210,9 +210,9 @@ function boughtAmount(
 ) {
   const listed = { quantity: toNumber(item.quantity), unit: item.unit ?? null }
   if (!packages || item.amountText || !item.foodKey) return listed
-  const pack = sizeAmount(
-    sentSize === undefined ? packs.get(item.foodKey)?.size : sentSize
-  )
+  // The row's own Kroger pick, else the household's for its food.
+  const product = item.products?.[KROGER] ?? packs.get(item.foodKey)
+  const pack = sizeAmount(sentSize === undefined ? product?.size : sentSize)
   if (!pack?.quantity) return listed
   return { quantity: pack.quantity * packages, unit: pack.unit }
 }

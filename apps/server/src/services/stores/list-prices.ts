@@ -3,7 +3,7 @@ import type { EntityManager } from "@mikro-orm/sql"
 import type { AppDeps } from "../../core/context.ts"
 import { StoreConnection, StoreProduct } from "../../database/entities/index.ts"
 import { householdToday } from "../households/clock.ts"
-import { foodOf, itemsToGet, lineFor } from "./basket/items.ts"
+import { foodOf, itemsToGet, lineFor, rowProducts } from "./basket/items.ts"
 import { KROGER } from "./kroger/connection.ts"
 import { priceHistory } from "./history.ts"
 import { yourStores } from "./yours.ts"
@@ -60,12 +60,28 @@ export async function listPrices(
     { store: { $in: keys }, food: { $in: [...new Set(toGet.map(foodOf))] } },
     { orderBy: { updatedAt: "desc" } }
   )
-  /** The product a thing's priced from: the household's newest pick, else Merran's at Kroger. */
-  const rowFor = (food: string) =>
-    rows.find((row) => row.food === food && row.chosen) ??
-    (kroger
-      ? rows.find((row) => row.food === food && row.store === KROGER)
-      : undefined)
+  /**
+   * The product a thing's priced from: one picked for the row itself, else
+   * the household's newest pick for its food, else Merran's at Kroger.
+   */
+  const rowFor = (item: (typeof toGet)[number]) => {
+    const own = keys.find((key) => item.products?.[key])
+    if (own) {
+      return {
+        store: own,
+        product: item.products![own]!,
+        chosen: true,
+        updatedAt: item.updatedAt,
+      }
+    }
+    const food = foodOf(item)
+    return (
+      rows.find((row) => row.food === food && row.chosen) ??
+      (kroger
+        ? rows.find((row) => row.food === food && row.store === KROGER)
+        : undefined)
+    )
+  }
   const connections = new Map(
     (await em.find(StoreConnection, { store: { $in: keys } })).map(
       (connection) => [connection.store, connection]
@@ -75,9 +91,10 @@ export async function listPrices(
   const history = new Map<string, Awaited<ReturnType<typeof priceHistory>>>()
   const sales = new Map<string, Map<string, SaleJudged>>()
   for (const key of keys) {
-    const products = rows
-      .filter((row) => row.store === key)
-      .map((row) => row.product)
+    const products = [
+      ...rows.filter((row) => row.store === key).map((row) => row.product),
+      ...rowProducts(toGet, key),
+    ]
     const seen = await priceHistory(
       em,
       products.map((product) => product.id),
@@ -95,7 +112,7 @@ export async function listPrices(
   let currency: string | null = null
 
   for (const item of toGet) {
-    const row = rowFor(foodOf(item))
+    const row = rowFor(item)
     if (!row) continue
     const store = stores.find((one) => one.key === row.store)!
     const line = lineFor(

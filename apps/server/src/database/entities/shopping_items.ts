@@ -1,4 +1,4 @@
-import type { MealShare } from "@merran/shared"
+import type { MealShare, StoreProduct as Product } from "@merran/shared"
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core"
 import { householdFilter } from "../scope.ts"
 import { aisleRef } from "./aisles.ts"
@@ -64,6 +64,12 @@ export const ShoppingItem = defineEntity({
     forMeals: p.json<MealShare[]>().nullable(),
     /** What checking it off put in the pantry, while it's checked. */
     putAway: p.json<PutAwayRecord>().nullable(),
+    /**
+     * Products a person picked for this row, by store, which go before the
+     * household's product for its food: boneless thighs and thighs with
+     * skin are one food, and two rows of it can be two products.
+     */
+    products: p.json<Record<string, Product>>().nullable(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
