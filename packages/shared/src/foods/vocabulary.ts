@@ -473,10 +473,16 @@ export function findFood(text: string, language = "en"): FoodFound | null {
     best = { ...best, key: PLURAL_IS[best.key]! }
   }
   // Said anywhere after the food, up to what's about it: "pepperoni pizza"
-  // and "wood fired pepperoni pizza", "chicken noodle soup".
+  // and "wood fired pepperoni pizza", "chicken noodle soup". What follows
+  // "to" or "and" is another thing: "water to thin icing", "whole peeled
+  // tomatoes and their juices".
   const after = kept.slice(best.at + best.size, cut >= 0 ? cut : undefined)
+  const another = after.findIndex(
+    (word) => word.form === "to" || word.form === "and"
+  )
+  const madeOf = another >= 0 ? after.slice(0, another) : after
   if (
-    after.some(
+    madeOf.some(
       (word) => MADE_INTO.has(word.form) && !saysAgain(best!.key, word.form)
     )
   ) {
