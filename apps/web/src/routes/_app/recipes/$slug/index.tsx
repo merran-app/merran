@@ -81,6 +81,7 @@ import { useCapability } from "@/features/capabilities/queries"
 import { useAssistantPage } from "@/features/assistant/assistant-context"
 import { useAddRecipeToList } from "@/features/list/use-add-recipe"
 import { PlanItDialog } from "@/features/plan/plan-it-dialog"
+import { isPlanView, type PlanView } from "@/features/plan/plan-view"
 import { ShareButton } from "@/features/sharing/share-button"
 import { SharedBadge } from "@/features/sharing/shared-badge"
 import { formatPrice, useCosts } from "@/features/stores/queries"
@@ -94,6 +95,7 @@ type RecipePageSearch = {
   meal?: string
   /** A day in the plan week this recipe was opened from. */
   planWeek?: string
+  planView?: PlanView
   /** A recipe it goes with, shown with it. */
   with?: string
 }
@@ -109,6 +111,7 @@ export const Route = createFileRoute("/_app/recipes/$slug/")({
     ...(typeof search.planWeek === "string" && isDay(search.planWeek)
       ? { planWeek: search.planWeek }
       : {}),
+    ...(isPlanView(search.planView) ? { planView: search.planView } : {}),
   }),
   loaderDeps: ({ search }) => ({ meal: search.meal }),
   loader: ({ context, params, deps }) => {
@@ -162,9 +165,14 @@ function RecipeView({
   const setSearch = Route.useNavigate()
 
   // Shown with a recipe it goes with: both, the pairing first and scaled.
-  const { with: withSlug, meal: fromMeal, planWeek } = Route.useSearch()
+  const {
+    with: withSlug,
+    meal: fromMeal,
+    planWeek,
+    planView,
+  } = Route.useSearch()
   const backLink = planWeek
-    ? ({ to: "/plan", search: { week: planWeek } } as const)
+    ? ({ to: "/plan", search: { week: planWeek, view: planView } } as const)
     : ({ to: "/recipes" } as const)
   const pairedQuery = useQuery({
     ...recipeQuery(withSlug ?? ""),

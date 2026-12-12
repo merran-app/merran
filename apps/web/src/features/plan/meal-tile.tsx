@@ -41,6 +41,7 @@ import { cn } from "@/lib/utils"
 import { ChangeMealDialog } from "./change-meal-dialog"
 import { reorderFor } from "./drag/insertion"
 import { MealDragHandle } from "./drag/meal-drag"
+import type { PlanView } from "./plan-view"
 import { useHouseholdClock, type PlanEntry } from "./queries"
 import { usePlanActions } from "./use-plan-actions"
 import { splitWhy, useWhyText } from "./why"
@@ -97,10 +98,12 @@ export function MealThumbnail({ entry }: { entry: PlanEntry }) {
 export function MealTile({
   entry,
   selection,
+  view = "week",
   group = [],
 }: {
   entry: PlanEntry
-  selection: Selection
+  selection?: Selection
+  view?: PlanView
   /** The dishes it can be moved up and down among, in order, itself included. */
   group?: string[]
 }) {
@@ -118,7 +121,7 @@ export function MealTile({
     </span>
   )
 
-  if (selection.selecting) {
+  if (selection?.selecting) {
     const picked = selection.isPicked(entry.id)
     return (
       <li>
@@ -161,7 +164,7 @@ export function MealTile({
     <MealContextMenu
       entry={entry}
       group={group}
-      onSelect={() => selection.start(entry.id)}
+      onSelect={selection && (() => selection.start(entry.id))}
     >
       <li
         data-meal-dish={entry.id}
@@ -184,6 +187,7 @@ export function MealTile({
               search={{
                 meal: entry.id,
                 planWeek: entry.date,
+                planView: view,
                 ...(entry.withRecipe ? { with: entry.withRecipe.slug } : {}),
               }}
               className={cn(
@@ -311,7 +315,7 @@ function MealContextMenu({
   entry: PlanEntry
   group: string[]
   /** Starts selecting, with this meal picked. */
-  onSelect: () => void
+  onSelect?: () => void
   children: React.ReactElement
 }) {
   const { t } = useTranslation()
@@ -327,11 +331,15 @@ function MealContextMenu({
             group={group}
             onChange={() => setChanging(true)}
           />
-          <ContextMenuSeparator />
-          <ContextMenuItem onClick={onSelect}>
-            <HugeiconsIcon icon={CheckmarkSquare02Icon} strokeWidth={2} />
-            {t("select.start")}
-          </ContextMenuItem>
+          {onSelect && (
+            <>
+              <ContextMenuSeparator />
+              <ContextMenuItem onClick={onSelect}>
+                <HugeiconsIcon icon={CheckmarkSquare02Icon} strokeWidth={2} />
+                {t("select.start")}
+              </ContextMenuItem>
+            </>
+          )}
         </ContextMenuContent>
       </ContextMenu>
       {changing && (

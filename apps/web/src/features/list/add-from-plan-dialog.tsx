@@ -15,7 +15,11 @@ import {
 } from "@/components/ui/dialog"
 import { Spinner } from "@/components/ui/spinner"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import { formatMonthDay, formatShortWeekday } from "@/features/plan/format"
+import {
+  formatMonthDay,
+  formatShortWeekday,
+  formatWeek,
+} from "@/features/plan/format"
 import { useHouseholdClock } from "@/features/plan/queries"
 import { api, ApiError, unwrap } from "@/lib/api/client"
 
@@ -132,7 +136,7 @@ function AddFromPlan({
         onValueChange={(value) => {
           if (value[0]) setWeek(value[0])
         }}
-        className="w-full"
+        className="w-full flex-wrap"
       >
         <ToggleGroupItem value={clock.thisWeek} className="flex-1">
           {t("list.plan.thisWeek")}
@@ -140,6 +144,11 @@ function AddFromPlan({
         <ToggleGroupItem value={nextWeek} className="flex-1">
           {t("list.plan.nextWeek")}
         </ToggleGroupItem>
+        {asked && asked > nextWeek && (
+          <ToggleGroupItem value={asked} className="flex-1">
+            {formatWeek(asked, i18n.language)}
+          </ToggleGroupItem>
+        )}
       </ToggleGroup>
 
       <div className="max-h-[50vh] overflow-y-auto rounded-xl bg-muted/60 p-4 text-sm">

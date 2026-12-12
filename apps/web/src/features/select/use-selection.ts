@@ -62,17 +62,22 @@ export function useSelection() {
     []
   )
 
-  return {
-    selecting,
-    picked,
-    count: picked.size,
-    isPicked: (id: string) => picked.has(id),
-    start,
-    toggle,
-    toggleAll,
-    keepOnly,
-    done,
-  }
+  // The same object until something changes, so long lists of cards that
+  // take it (the Agenda) can skip rendering again.
+  return React.useMemo(
+    () => ({
+      selecting,
+      picked,
+      count: picked.size,
+      isPicked: (id: string) => picked.has(id),
+      start,
+      toggle,
+      toggleAll,
+      keepOnly,
+      done,
+    }),
+    [selecting, picked, start, toggle, toggleAll, keepOnly, done]
+  )
 }
 
 export type Selection = ReturnType<typeof useSelection>

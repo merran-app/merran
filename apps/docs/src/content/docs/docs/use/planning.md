@@ -34,6 +34,8 @@ For flexibility, use **Add a meal** under **This week, any day**. Choose **Tonig
 
 Open a planned recipe to see its details. The **Plan** link above the recipe takes you back to the week you opened it from.
 
+Choose **Agenda view** on **Plan** to scroll across weeks with the same meal cards as **Week view**. Agenda starts with this week and opens at today's card with **This week, any day** directly above it; this week's earlier days are folded away. Use **Today** to return to both cards. Scroll down to load later weeks, or use **Earlier weeks** at the top to look back. **Fill the week** and the week's menu use the displayed date range, and **Select meals** selects within that week. Choose which view opens by default under **Settings → Planning → Default meal-plan view**.
+
 ## Set theme nights
 
 1. Open **Settings → Planning → Theme nights**.
@@ -46,7 +48,7 @@ Themes are not absolute restrictions: if no eligible recipe fits a theme, Merran
 
 ## Fill the week
 
-1. Open **Plan → Fill the week** on the current or a future week.
+1. Open **Plan** on the current or a future week and choose **Fill the week** (**Fill week** on a phone).
 2. Choose which of the enabled meal types to fill. Dinner is initially selected when enabled.
 3. Review each proposed meal and its reason. Use **Something else for…** to try another idea or **Leave…empty** to omit a slot.
 4. Choose **Add … meals** to put the remaining ideas on the plan.

@@ -28,10 +28,10 @@ export function Fact({ children }: { children: React.ReactNode }) {
  * What's next: the next meal still planned, big, with its photo beside it
  * and the buttons to cook it or mark it cooked.
  */
-export function NextMealCard() {
+export function NextMealCard({ week }: { week: string }) {
   const { data } = useQuery(nextMealQuery)
   if (!data?.entry) return null
-  return <MealHero entry={data.entry} today={data.today} />
+  return <MealHero entry={data.entry} today={data.today} planWeek={week} />
 }
 
 /**
@@ -45,6 +45,7 @@ export function MealHero({
   facts,
   note,
   children,
+  planWeek,
 }: {
   entry: PlanEntry
   /** The household's today. */
@@ -52,6 +53,7 @@ export function MealHero({
   facts?: React.ReactNode
   note?: React.ReactNode
   children?: React.ReactNode
+  planWeek?: string
 }) {
   const { t, i18n } = useTranslation()
   const actions = usePlanActions()
@@ -70,11 +72,11 @@ export function MealHero({
   const servings = servingsOf(entry)
   const minutes = entry.recipe?.totalMinutes ?? null
   // The photo and the name open the recipe as this meal, with its side,
-  // and its Plan link comes back to this week.
+  // and from the Plan page its Plan link comes back to this week.
   const recipeSearch = {
     meal: entry.id,
-    planWeek: entry.date,
     ...(entry.withRecipe ? { with: entry.withRecipe.slug } : {}),
+    ...(planWeek ? { planWeek, planView: "week" as const } : {}),
   }
 
   return (

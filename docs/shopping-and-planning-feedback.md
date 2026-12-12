@@ -60,6 +60,14 @@ Decided and implemented October 18, 2026, released in alpha.4. Show **Already pl
 
 Decided and built December 12, 2026: [issue #127](https://github.com/merran-app/merran/issues/127) asks for the plan itself when starting from a recipe. **Plan it** starts with the planner's day cards from today through next week and loads later weeks as the person scrolls down. Each week's **This week, any day** card comes before its first visible day. Existing dishes and notes appear in their slots. Today's dinner (or the household's first meal) is chosen each time it opens, so tonight stays one click; choose another slot, then confirm to add the recipe with its displayed servings and side.
 
+## Agenda view
+
+Decided and built December 12, 2026 ([issue #128](https://github.com/merran-app/merran/issues/128)). A shopping cycle that runs Saturday to Friday splits across two weekly screens, so **Plan** gets an **Agenda view**: consecutive weeks in one scroll, with the same day cards, **Fill the week** and week menu as **Week view**, and a default each person chooses under **Settings → Planning**.
+
+- **From this week on.** Agenda is for planning what's ahead, so it starts with this week, folds this week's earlier days away as **Week view** does, and loads later weeks two at a time as the person scrolls down. Past weeks load only from an **Earlier weeks** button at the top, so looking back is a choice and the list never jumps while scrolling up.
+- **The same data as Week view.** It reads the plan in the same cached ranges, so a dragged or moved meal shows in its new place at once, and **Undo** puts it back, as in **Week view**.
+- **Smooth scrolling.** The week the header acts on follows the scroll, but only the header renders again for it; the cards don't.
+
 ## Completion celebrations
 
 Decided October 18, 2026; built, released in alpha.4. Reward finishing a shopping list or cooking with a randomly chosen shower of confetti, stars or petals. Pieces enter above the viewport at staggered times, fall through the full screen, and flutter and tumble independently; the shower clears within five seconds.

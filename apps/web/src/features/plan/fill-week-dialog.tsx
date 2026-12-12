@@ -25,7 +25,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { formatMinutes } from "@/features/recipes/format"
 import { ApiError } from "@/lib/api/client"
 
-import { formatWeekday } from "./format"
+import { formatWeek, formatWeekday } from "./format"
 import {
   suggest,
   useHouseholdClock,
@@ -54,13 +54,20 @@ export function FillWeekDialog({
   entries: PlanEntry[]
   themes: WeekThemes
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{t("plan.fill.title")}</DialogTitle>
-          <DialogDescription>{t("plan.fill.description")}</DialogDescription>
+          <DialogDescription>
+            {days[0] && (
+              <span className="block font-medium text-foreground">
+                {formatWeek(days[0], i18n.language)}
+              </span>
+            )}
+            {t("plan.fill.description")}
+          </DialogDescription>
         </DialogHeader>
         {open && (
           <FillWeek
