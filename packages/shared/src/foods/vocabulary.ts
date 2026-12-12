@@ -100,10 +100,12 @@ const FREE = new Set(["free", "based"])
 
 /**
  * Words after a food that make it something else: "salt and vinegar
- * seasoning", "cheese ravioli", "mustard powder", "corn syrup". The line is
- * then a food Merran doesn't know, rather than the wrong one.
+ * seasoning", "cheese ravioli", "mustard powder", "corn syrup", "pepperoni
+ * pizza". The line is then a food Merran doesn't know, rather than the
+ * wrong one.
  */
 const MADE_INTO = new Set([
+  "pizza",
   "seasoning",
   "sauce",
   "mix",
@@ -470,8 +472,14 @@ export function findFood(text: string, language = "en"): FoodFound | null {
   if (best.size === 1 && said !== word.form && PLURAL_IS[best.key]) {
     best = { ...best, key: PLURAL_IS[best.key]! }
   }
-  const next = kept[best.at + best.size]
-  if (next && MADE_INTO.has(next.form) && !saysAgain(best.key, next.form)) {
+  // Said anywhere after the food, up to what's about it: "pepperoni pizza"
+  // and "wood fired pepperoni pizza", "chicken noodle soup".
+  const after = kept.slice(best.at + best.size, cut >= 0 ? cut : undefined)
+  if (
+    after.some(
+      (word) => MADE_INTO.has(word.form) && !saysAgain(best!.key, word.form)
+    )
+  ) {
     return null
   }
   const last = kept[best.at + best.size - 1]!
