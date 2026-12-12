@@ -267,6 +267,11 @@ Known and left for later:
 - **A first night can clear a big backlog of old suggestions,** with every orphan's id and every chat's id in one query each. A server with a very large backlog could reach the database's limit on parameters; it's for chunking if it ever shows up.
 - **Postgres wasn't run on the build machine:** CI runs it, and the drop at commit can only be seen there.
 
+Found after release, and decided (December 12, 2026):
+
+- **An analyzed SQLite database crashed once on taking new migrations.** `pragma optimize` makes `sqlite_stat1` (and `sqlite_stat4`), whose columns have no type. After applying migrations, MikroORM read the database's schema back to refresh `.snapshot.json` (`snapshotOnMigrate`, on by default), skipped only `sqlite_sequence`, and threw on the stat tables. The migrations had committed by then, so the server exited and started on the next try. No migration had shipped since alpha.11 brought the pragma, so no released server hit it; the next release with one would have, on every SQLite server that had run the nightly clean-up.
+- **Migrating no longer writes the snapshot** (`snapshotOnMigrate: false` in `database/orm.ts`), rather than skipping `sqlite_stat%` tables in the schema generator. The snapshot belongs to `db:migration`, which still writes it from the entities, and a running server shouldn't write into its own folder. Skipping the tables would have left the server reading its whole schema back after every update for nothing. `orm.test.ts` migrates an analyzed database to check it.
+
 ### What slice 8 built
 
 Built November 28, 2026, in one pull request, from [its plan](superpowers/plans/2026-11-28-loading-the-app.md), on top of slice 7. It changes how much the app downloads and when it asks for things, not what anyone sees, except for a thin bar while a page loads. It adds two routes and changes one behaviour, onboarding's, in the API:
