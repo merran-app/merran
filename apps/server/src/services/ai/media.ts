@@ -19,9 +19,14 @@ export type MediaMakers = {
   speech(target: AiTarget, text: string, voice: string): Promise<Buffer>
 }
 
-/** The picture models Merran uses, and about what one photo costs, in US dollars. */
+/**
+ * The picture models Merran uses, and about what one photo costs, in US
+ * dollars. OpenAI shut down gpt-image-1-mini on December 1, 2026; Flare is
+ * its everyday model. Its price is a guess from gpt-image-2's ($0.041 for a
+ * medium 1536x1024), since OpenAI gives only token rates for it.
+ */
 export const IMAGE_MODELS = {
-  openai: { model: "gpt-image-1-mini", perImage: 0.015 },
+  openai: { model: "gpt-image-2.6-flare", perImage: 0.04 },
   google: { model: "gemini-2.5-flash-image", perImage: 0.039 },
 } as const
 

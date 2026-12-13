@@ -1092,7 +1092,6 @@
       "saved": "Gespeichert.",
       "photos": {
         "title": "KI-Fotos",
-        "description": "Für Rezepte ohne Foto kann die KI ein Bild vom fertigen Gericht erstellen. Dafür nutzt sie den OpenAI- oder Google-Schlüssel des Haushalts. Pro Foto kostet das bei OpenAI etwa 1,5 Cent, bei Google etwa 4 Cent. Jeder Haushalt entscheidet, wie die Bilder aussehen. Echte Fotos werden nie ersetzt.",
         "enabled": "KI-Fotos erstellen",
         "enabledHint": "Haushalte mit einem OpenAI- oder Google-Schlüssel können KI-Fotos erstellen, auch für ihre gesamte Rezeptsammlung.",
         "auto": "Für jedes neue Rezept",

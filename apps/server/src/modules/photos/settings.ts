@@ -9,7 +9,7 @@ export const PHOTOS = {
     key: "photos.enabled",
     env: "MERRAN_AI_PHOTOS",
     description:
-      "Make photos with AI for recipes without one, on a household's OpenAI or Google key: about 1.5¢ a photo with OpenAI, 4¢ with Google. They never replace a real photo.",
+      "Make photos with AI for recipes without one, on a household's OpenAI or Google key: about 4¢ a photo with either. They never replace a real photo.",
     default: false,
   }),
   auto: switchSetting({
