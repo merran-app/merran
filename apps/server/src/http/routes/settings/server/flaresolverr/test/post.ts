@@ -33,7 +33,7 @@ const route = createRoute({
       "FlareSolverr answered."
     ),
     400: errorResponse("FlareSolverr's address isn't set."),
-    502: errorResponse(
+    503: errorResponse(
       "Nothing answered at the address, or it isn't FlareSolverr."
     ),
     ...SIGNED_IN_ERRORS,

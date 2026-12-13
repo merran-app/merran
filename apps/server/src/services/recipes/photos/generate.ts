@@ -1,13 +1,26 @@
 import { photoPrompt } from "./prompts.ts"
+import { PROVIDER_NAMES } from "@merran/shared"
 import type { EntityManager } from "@mikro-orm/sql"
 import type { AppDeps } from "../../../core/context.ts"
 import { AppError } from "../../../core/errors.ts"
 import { Recipe } from "../../../database/entities/index.ts"
 import { PHOTOS } from "../../../modules/photos/settings.ts"
+import {
+  clearOutOfCredit,
+  isOutOfCredit,
+  markOutOfCredit,
+  outOfCreditError,
+} from "../../ai/credit.ts"
 import { targetOf } from "../../ai/keys.ts"
-import { canMakeImages, IMAGE_MODELS } from "../../ai/media.ts"
+import {
+  canMakeImages,
+  IMAGE_MODELS,
+  type ImageProvider,
+} from "../../ai/media.ts"
+import { callFailed } from "../../ai/run.ts"
 import { keyFrom } from "../../ai/status.ts"
 import { recordUsage } from "../../ai/usage.ts"
+import { stopSignal } from "../../jobs/stop.ts"
 import { removePhoto, storePhoto } from "./photos.ts"
 import { findRecipe, loadRecipe } from "../recipes.ts"
 
@@ -19,6 +32,9 @@ export type PhotoDeps = Pick<
   AppDeps,
   "settings" | "fetcher" | "media" | "files"
 >
+
+/** Making one, which logs what the provider said when it won't. */
+type MakingDeps = PhotoDeps & Pick<AppDeps, "logger">
 
 /** About what a photo costs, for the monthly limits: the dearer provider's. */
 const ESTIMATE = Math.max(
@@ -76,6 +92,36 @@ const noKey = () =>
   )
 
 /**
+ * Why the provider made no photo, said plainly as for any AI call: a key
+ * out of credit is noted, so it's passed over like anywhere else. What the
+ * provider said goes in the log, for whoever runs the server.
+ */
+async function photoFailed(
+  deps: MakingDeps,
+  em: EntityManager,
+  options: {
+    error: unknown
+    keyId: string
+    provider: ImageProvider
+    recipe: string
+  }
+) {
+  const { error, keyId, provider, recipe } = options
+  deps.logger.warn({ err: error, recipe, provider }, "A photo couldn't be made")
+  if (isOutOfCredit(error)) {
+    await markOutOfCredit(deps, em, keyId)
+    return outOfCreditError(PROVIDER_NAMES[provider])
+  }
+  const failure = callFailed(error, provider)
+  if (failure instanceof AppError) return failure
+  return new AppError(
+    "upstream",
+    "photo_failed",
+    "The photo couldn't be made. Try again in a moment."
+  )
+}
+
+/**
  * What making a recipe's photo starts from, or the error that says why it
  * can't: photos off, a real photo already, or no key.
  */
@@ -117,7 +163,7 @@ export async function checkPhotoPossible(
  * while it was being made stays.
  */
 export async function makePhoto(
-  deps: PhotoDeps,
+  deps: MakingDeps,
   em: EntityManager,
   options: { householdId: string; userId: string | null; recipe: string }
 ) {
@@ -146,13 +192,16 @@ export async function makePhoto(
       )
     )
   } catch (err) {
-    if (err instanceof AppError) throw err
-    throw new AppError(
-      "upstream",
-      "photo_failed",
-      "The photo couldn't be made. Try again in a moment."
-    )
+    // A job stopped while it waited didn't fail: the job says so itself.
+    if (err instanceof AppError || stopSignal()?.aborted) throw err
+    throw await photoFailed(deps, em, {
+      error: err,
+      keyId: key.id,
+      provider: key.provider,
+      recipe: recipe.id,
+    })
   }
+  await clearOutOfCredit(deps, em, key.id)
   await recordUsage(em, {
     householdId: options.householdId,
     userId: options.userId,

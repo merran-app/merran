@@ -31,7 +31,11 @@ export function errorBody(
   return { error: { code, message, ...(fields ? { fields } : {}) } }
 }
 
-/** The status each kind of AppError is answered with. */
+/**
+ * The status each kind of AppError is answered with. Another service
+ * failing is 503, not 502: Cloudflare, in front of many servers, puts its
+ * own page in place of a 502 or 504, and the message is lost.
+ */
 const STATUSES: Record<AppErrorKind, ContentfulStatusCode> = {
   invalid: 400,
   unauthorized: 401,
@@ -43,7 +47,7 @@ const STATUSES: Record<AppErrorKind, ContentfulStatusCode> = {
   unprocessable: 422,
   rate_limited: 429,
   internal: 500,
-  upstream: 502,
+  upstream: 503,
 }
 
 /** The first problem for each field, keyed by its path ("steps.2.text"). */

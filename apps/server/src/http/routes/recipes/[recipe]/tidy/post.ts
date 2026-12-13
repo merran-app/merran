@@ -36,7 +36,7 @@ const route = createRoute({
     404: errorResponse("No such recipe."),
     422: errorResponse("The model can't do it."),
     429: errorResponse("This month's AI limit is reached, or the AI is busy."),
-    502: errorResponse("The AI provider failed."),
+    503: errorResponse("The AI provider failed."),
     ...SIGNED_IN_ERRORS,
   },
 })

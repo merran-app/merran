@@ -19,7 +19,8 @@
     "done": "Done",
     "save": "Save",
     "on": "On",
-    "off": "Off"
+    "off": "Off",
+    "requestFailed": "That didn't work (error {{status}}). Try again in a moment."
   },
   "theme": {
     "change": "Change appearance",

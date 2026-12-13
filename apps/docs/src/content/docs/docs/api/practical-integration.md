@@ -64,18 +64,20 @@ Merran application routes normally return:
 
 Validation errors can include `error.fields`. Authentication-library endpoints or a reverse proxy can return a different body, including non-JSON errors. Handle the HTTP status first; retain `X-Request-Id` for operator troubleshooting without logging the authorization header.
 
-| Status    | Action                                                                                             |
-| --------- | -------------------------------------------------------------------------------------------------- |
-| 400       | Fix fields or request format; inspect `error.fields` when present.                                 |
-| 401       | Check the key, expiration/revocation, and whether the owner still has access.                      |
-| 403       | Check the permission and whether the endpoint accepts keys at all.                                 |
-| 404       | Check the path, identifier, and household; do not assume another household's object is accessible. |
-| 409 / 410 | Resolve the conflict or stale/deleted resource before retrying.                                    |
-| 413 / 422 | Reduce the payload or resolve an unsupported/unprocessable input.                                  |
-| 429       | Respect `Retry-After` when provided; otherwise back off and retry sparingly.                       |
-| 500 / 502 | Inspect the request ID and server/upstream status; avoid an unbounded retry loop.                  |
+| Status    | Action                                                                                                                                  |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| 400       | Fix fields or request format; inspect `error.fields` when present.                                                                      |
+| 401       | Check the key, expiration/revocation, and whether the owner still has access.                                                           |
+| 403       | Check the permission and whether the endpoint accepts keys at all.                                                                      |
+| 404       | Check the path, identifier, and household; do not assume another household's object is accessible.                                      |
+| 409 / 410 | Resolve the conflict or stale/deleted resource before retrying.                                                                         |
+| 413 / 422 | Reduce the payload or resolve an unsupported/unprocessable input.                                                                       |
+| 429       | Respect `Retry-After` when provided; otherwise back off and retry sparingly.                                                            |
+| 500       | Inspect the request ID and the server's logs; avoid an unbounded retry loop.                                                            |
+| 503       | A service Merran relies on, like an AI provider, a recipe site or Kroger, failed; `error.message` says which. Back off and retry later. |
+| 502 / 504 | Merran never sends these: a proxy in front of it couldn't reach it, or gave up waiting. Check the proxy and the container.              |
 
-A request that starts slow work waits up to ten seconds for it, then answers `202` instead of the result, and the work carries on after you stop waiting: an import answers with the import, working out nutrition (`POST /api/recipes/{recipe}/nutrition`), making a recipe's photo (`POST /api/recipes/{recipe}/photo/make`) and `POST /api/stores/kroger/prices` with the job, and a scanned receipt (`POST /api/pantry/receipts`) with the receipt, its `status` `reading`. Check the status before reading the body. If the work fails or is stopped while the request is still waiting, it answers `502` `job_failed` or `409` `job_stopped`.
+A request that starts slow work waits up to ten seconds for it, then answers `202` instead of the result, and the work carries on after you stop waiting: an import answers with the import, working out nutrition (`POST /api/recipes/{recipe}/nutrition`), making a recipe's photo (`POST /api/recipes/{recipe}/photo/make`) and `POST /api/stores/kroger/prices` with the job, and a scanned receipt (`POST /api/pantry/receipts`) with the receipt, its `status` `reading`. Check the status before reading the body. If the work fails or is stopped while the request is still waiting, it answers `503` `job_failed` or `409` `job_stopped`.
 
 An API key follows a `202` through the thing itself, asking again now and then: the import (`GET /api/imports/{importId}`), the recipe's `working` (`GET /api/recipes/{recipe}`), the receipt's `status` (`GET /api/pantry/receipts/{receiptId}`), or `kroger.checkingPrices` on `GET /api/stores`. Or it listens for the live `job` event. A signed-in session can also read the job at `GET /api/households/current/jobs/{jobId}`, as a household admin or whoever started it (another member gets `404`); that route doesn't take API keys, which get `403` `api_key_not_allowed`.
 

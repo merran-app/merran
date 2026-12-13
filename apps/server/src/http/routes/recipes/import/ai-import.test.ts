@@ -281,7 +281,7 @@ describe("with AI", () => {
   test("an answer that isn't a recipe's form is said plainly", async () => {
     answer = () => "Here's your recipe! Lemon chicken..."
     const res = await importText("Lemon chicken: 4 thighs, 2 lemons.")
-    expect(res.status).toBe(502)
+    expect(res.status).toBe(503)
     expect((await res.json()).error).toMatchObject({
       code: "ai_answer_unreadable",
       message: expect.stringContaining("Claude's answer couldn't be read"),
@@ -299,7 +299,7 @@ describe("with AI", () => {
       })
     }
     const res = await importText("Lemon chicken: 4 thighs, 2 lemons.")
-    expect(res.status).toBe(502)
+    expect(res.status).toBe(503)
     expect((await res.json()).error).toMatchObject({
       code: "ai_failed",
       message: "Claude answered with an error (529). Try again in a moment.",

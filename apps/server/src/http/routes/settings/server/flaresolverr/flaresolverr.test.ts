@@ -84,7 +84,7 @@ test("says which FlareSolverr answered, or why none did", async () => {
 
   expect((await save("http://elsewhere:8191")).status).toBe(200)
   const missing = await admin.post(path)
-  expect(missing.status).toBe(502)
+  expect(missing.status).toBe(503)
   expect((await missing.json()).error.message).toBe(
     "Couldn't reach FlareSolverr at http://elsewhere:8191."
   )

@@ -93,7 +93,7 @@ const whoAnswered = (provider: AiProvider) =>
  * that wasn't what was asked for. Anything else is Merran's own, and stays
  * as it is.
  */
-function callFailed(error: unknown, provider: AiProvider) {
+export function callFailed(error: unknown, provider: AiProvider) {
   const cause = RetryError.isInstance(error) ? error.lastError : error
   const who = whoAnswered(provider)
   if (

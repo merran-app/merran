@@ -63,7 +63,7 @@ const route = createRoute({
       "No recipe found in them, or the model can't read photos or PDFs."
     ),
     429: errorResponse("This month's AI limit is reached, or the AI is busy."),
-    502: errorResponse("The AI provider failed."),
+    503: errorResponse("The AI provider failed."),
     ...SIGNED_IN_ERRORS,
   },
 })

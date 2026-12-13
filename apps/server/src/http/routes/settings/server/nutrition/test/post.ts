@@ -36,7 +36,7 @@ const route = createRoute({
     400: errorResponse("No key to test."),
     422: errorResponse("USDA refused the key."),
     429: errorResponse("USDA's limit for the hour."),
-    502: errorResponse("USDA didn't answer."),
+    503: errorResponse("USDA didn't answer."),
     ...SIGNED_IN_ERRORS,
   },
 })

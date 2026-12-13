@@ -36,7 +36,7 @@ const route = createRoute({
   responses: {
     200: jsonResponse(MealieCheckSchema, "Connected."),
     400: errorResponse("Mealie didn't take the token."),
-    502: errorResponse("Couldn't reach Mealie, or it isn't Mealie."),
+    503: errorResponse("Couldn't reach Mealie, or it isn't Mealie."),
     ...SIGNED_IN_ERRORS,
   },
 })

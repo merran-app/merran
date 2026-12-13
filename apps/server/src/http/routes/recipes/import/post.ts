@@ -54,7 +54,7 @@ const route = createRoute({
       "The page has no recipe data and no AI to read it, AI found no recipe on it, or it's a video and this server can't import videos."
     ),
     429: errorResponse("This month's AI limit is reached."),
-    502: errorResponse("The site couldn't be reached, or turned Merran away."),
+    503: errorResponse("The site couldn't be reached, or turned Merran away."),
     ...SIGNED_IN_ERRORS,
   },
 })

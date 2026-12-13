@@ -70,13 +70,13 @@ describe("the API reference", () => {
 
   test("a route that waits on a job says what the job can answer", async () => {
     // A job stopped or failed while the request waits answers 409
-    // `job_stopped` or 502 `job_failed`, as well as the route's own errors.
+    // `job_stopped` or 503 `job_failed`, as well as the route's own errors.
     const waiting: Record<string, string[]> = {
-      "POST /api/recipes/{recipe}/nutrition": ["202", "409", "502"],
-      "POST /api/recipes/{recipe}/photo/make": ["202", "409", "429", "502"],
-      "POST /api/stores/kroger/prices": ["202", "409", "502"],
+      "POST /api/recipes/{recipe}/nutrition": ["202", "409", "503"],
+      "POST /api/recipes/{recipe}/photo/make": ["202", "409", "429", "503"],
+      "POST /api/stores/kroger/prices": ["202", "409", "503"],
       // Discarded as it's read, too.
-      "POST /api/pantry/receipts": ["202", "404", "409", "502"],
+      "POST /api/pantry/receipts": ["202", "404", "409", "503"],
     }
     const operations = await published()
     for (const [name, codes] of Object.entries(waiting)) {

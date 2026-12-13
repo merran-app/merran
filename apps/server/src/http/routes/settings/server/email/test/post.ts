@@ -28,7 +28,7 @@ const route = createRoute({
       "Accepted by the mail service."
     ),
     400: errorResponse("Email is disabled or incomplete."),
-    502: errorResponse("The mail service did not accept the email."),
+    503: errorResponse("The mail service did not accept the email."),
     ...SIGNED_IN_ERRORS,
   },
 })
