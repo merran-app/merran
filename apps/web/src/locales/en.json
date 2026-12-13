@@ -1093,7 +1093,7 @@
       "saved": "Saved.",
       "photos": {
         "title": "AI photos",
-        "description": "A photo of the finished dish for recipes without one, on a household's OpenAI or Google key: about 1.5¢ a photo with OpenAI, 4¢ with Google. Each household picks how they look. They never replace a real photo.",
+        "intro": "A photo of the finished dish for recipes without one, on a household's OpenAI or Google key: about 4¢ a photo with either. Each household picks how they look. They never replace a real photo.",
         "enabled": "Make AI photos",
         "enabledHint": "Households with an OpenAI or Google key can make them, and make them for their whole library.",
         "auto": "For each new recipe",

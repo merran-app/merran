@@ -139,7 +139,7 @@ describe("AI photos", () => {
     const [made] = asked
     expect(made!.target).toMatchObject({
       provider: "openai",
-      model: "gpt-image-1-mini",
+      model: "gpt-image-2.6-flare",
     })
     expect(made!.prompt).toContain("A photograph of Lemon Chicken")
     expect(made!.prompt).toContain("Carrara marble")
@@ -166,7 +166,7 @@ describe("AI photos", () => {
   test("say what went wrong when the provider won't make one", async () => {
     failWith = openAiError(
       400,
-      "Your organization must be verified to use the model `gpt-image-1-mini`.",
+      "Your organization must be verified to use the model `gpt-image-2.6-flare`.",
       "invalid_request_error"
     )
     const failed = await kyle.post("/api/recipes/lemon-chicken/photo/make")
@@ -178,7 +178,7 @@ describe("AI photos", () => {
 
     failWith = openAiError(
       429,
-      "Rate limit reached for gpt-image-1-mini.",
+      "Rate limit reached for gpt-image-2.6-flare.",
       "rate_limit_exceeded"
     )
     const busy = await kyle.post("/api/recipes/lemon-chicken/photo/make")

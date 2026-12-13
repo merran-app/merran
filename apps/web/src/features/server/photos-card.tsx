@@ -29,9 +29,7 @@ export function PhotosCard() {
     <Card>
       <CardHeader>
         <CardTitle>{t("settings.server.photos.title")}</CardTitle>
-        <CardDescription>
-          {t("settings.server.photos.description")}
-        </CardDescription>
+        <CardDescription>{t("settings.server.photos.intro")}</CardDescription>
         <CardAction>
           <Badge variant={on ? "default" : "secondary"}>
             {on ? t("common.on") : t("common.off")}
