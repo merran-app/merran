@@ -24,7 +24,7 @@ const route = createRoute({
   responses: {
     200: jsonResponse(AiKeySchema, "It works."),
     404: errorResponse("No such key."),
-    502: errorResponse(
+    503: errorResponse(
       "The provider couldn't be reached, or answered with an error."
     ),
     ...SIGNED_IN_ERRORS,

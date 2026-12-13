@@ -101,4 +101,4 @@ A private VPN is another option: make the server reachable only to authorized de
 5. Test from outside your home network and reconnect the extension or Shortcut to the canonical hostname.
 6. For Kroger, update the registered callback URI to exactly match the new address.
 
-For 502 errors, check the upstream container/network and readiness. For sign-in loops, check the public URL, host/protocol headers, and cookie handling. For uploads rejected before Merran logs them, check proxy limits. For delayed updates, check buffering/timeouts. Continue with [troubleshooting](../troubleshooting/).
+Merran never answers 502 or 504 itself, so those come from the proxy: check the upstream container/network and readiness. For sign-in loops, check the public URL, host/protocol headers, and cookie handling. For uploads rejected before Merran logs them, check proxy limits. For delayed updates, check buffering/timeouts. Continue with [troubleshooting](../troubleshooting/).

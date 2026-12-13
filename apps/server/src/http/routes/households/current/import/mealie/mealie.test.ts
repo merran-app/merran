@@ -204,7 +204,7 @@ describe("connecting to Mealie", () => {
       "/api/households/current/import/mealie/check",
       { ...connection, url: "http://192.168.1.21:9000" }
     )
-    expect(wrongAddress.status).toBe(502)
+    expect(wrongAddress.status).toBe(503)
     expect((await wrongAddress.json()).error).toMatchObject({
       code: "mealie_unreachable",
       fields: { url: expect.any(String) },

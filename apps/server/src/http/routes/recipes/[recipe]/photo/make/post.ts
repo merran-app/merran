@@ -38,7 +38,7 @@ const route = createRoute({
     429: errorResponse(
       "The key's provider is busy or out of credit, or this month's AI limit is reached."
     ),
-    502: errorResponse(
+    503: errorResponse(
       "The image provider didn't answer, or making it didn't finish (`job_failed`)."
     ),
     ...SIGNED_IN_ERRORS,

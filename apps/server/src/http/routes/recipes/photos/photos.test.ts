@@ -1,3 +1,4 @@
+import { APICallError } from "ai"
 import sharp from "sharp"
 import { afterAll, beforeAll, describe, expect, test } from "vitest"
 import type { App } from "../../../../app.ts"
@@ -18,7 +19,7 @@ let picture: Buffer
 /** Pictures that never come, until the job asking is stopped. */
 let hang = false
 /** An error the image maker throws, once, when a test sets one. */
-let failWith: AppError | null = null
+let failWith: unknown = null
 
 const media: MediaMakers = {
   image: async (target, prompt) => {
@@ -45,11 +46,24 @@ const media: MediaMakers = {
   speech: () => Promise.reject(new Error("Not in these tests.")),
 }
 
+/** OpenAI's answer when it won't make a picture, as AI SDK hands it on. */
+function openAiError(statusCode: number, message: string, code: string) {
+  return new APICallError({
+    message,
+    url: "https://api.openai.com/v1/images/generations",
+    requestBodyValues: {},
+    statusCode,
+    responseBody: JSON.stringify({ error: { message, code } }),
+    isRetryable: false,
+  })
+}
+
 let app: App
 let close: () => Promise<void>
 let database: Database
 let jobs: JobRunner
 let kyle: TestClient
+let serverKeyId: string
 
 beforeAll(async () => {
   picture = await sharp({
@@ -70,6 +84,7 @@ beforeAll(async () => {
     key: GOOD_KEYS.openai,
   })
   expect(key.status, await key.clone().text()).toBe(201)
+  serverKeyId = (await key.json()).id
   // Nothing is delivered: the events recorded are what's read.
   const network = await kyle.patch("/api/settings/server", {
     "webhooks.homeNetwork": "all",
@@ -146,6 +161,29 @@ describe("AI photos", () => {
     expect(after.photoByAi).toBe(true)
     expect(after.photo.card).not.toBe(before.photo.card)
     expect(asked.at(-1)!.prompt).toContain("weathered oak table")
+  })
+
+  test("say what went wrong when the provider won't make one", async () => {
+    failWith = openAiError(
+      400,
+      "Your organization must be verified to use the model `gpt-image-1-mini`.",
+      "invalid_request_error"
+    )
+    const failed = await kyle.post("/api/recipes/lemon-chicken/photo/make")
+    expect(failed.status).toBe(503)
+    expect((await failed.json()).error).toMatchObject({
+      code: "ai_failed",
+      message: "OpenAI answered with an error (400). Try again in a moment.",
+    })
+
+    failWith = openAiError(
+      429,
+      "Rate limit reached for gpt-image-1-mini.",
+      "rate_limit_exceeded"
+    )
+    const busy = await kyle.post("/api/recipes/lemon-chicken/photo/make")
+    expect(busy.status).toBe(429)
+    expect((await busy.json()).error.code).toBe("ai_busy")
   })
 
   test("never replaces a real photo", async () => {
@@ -262,6 +300,29 @@ describe("AI photos", () => {
     const library = await (await kyle.get("/api/recipes/photos")).json()
     expect(library).toMatchObject({ ready: false, why: "off" })
     await kyle.patch("/api/settings/server", { "photos.enabled": true })
+  })
+
+  test("say so when the key is out of credit, and pass it over until it's tested", async () => {
+    const { slug } = await addRecipe("Lentil Soup")
+    await jobs.drain()
+    failWith = openAiError(
+      429,
+      "You exceeded your current quota, please check your plan and billing details.",
+      "insufficient_quota"
+    )
+    const res = await kyle.post(`/api/recipes/${slug}/photo/make`)
+    expect(res.status).toBe(503)
+    expect((await res.json()).error.code).toBe("ai_out_of_credit")
+    const passedOver = await (await kyle.get("/api/recipes/photos")).json()
+    expect(passedOver).toMatchObject({ ready: false, why: "noKey" })
+
+    // Topped up and tested in Settings, it's used again.
+    const tested = await kyle.post(
+      `/api/settings/server/ai/keys/${serverKeyId}/test`
+    )
+    expect(tested.status, await tested.clone().text()).toBe(200)
+    const ready = await (await kyle.get("/api/recipes/photos")).json()
+    expect(ready).toMatchObject({ ready: true, why: null })
   })
 
   // Last: it stops the runner, as Merran does when it shuts down.

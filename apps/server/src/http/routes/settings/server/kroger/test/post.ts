@@ -38,7 +38,7 @@ const route = createRoute({
     200: jsonResponse(KrogerAppTestedSchema, "Kroger took them."),
     400: errorResponse("No client ID and secret to test."),
     422: errorResponse("Kroger refused them."),
-    502: errorResponse("Kroger didn't answer."),
+    503: errorResponse("Kroger didn't answer."),
     ...SIGNED_IN_ERRORS,
   },
 })

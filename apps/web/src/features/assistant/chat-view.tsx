@@ -25,7 +25,7 @@ import {
 import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 import type { Proposal } from "@/features/recipes/tidy/queries"
-import { api, CLIENT_ID, unwrap } from "@/lib/api/client"
+import { api, CLIENT_ID, requestFailed, unwrap } from "@/lib/api/client"
 import { cn } from "@/lib/utils"
 
 import { useAssistant } from "./assistant-context"
@@ -63,9 +63,9 @@ const LOOKUPS = new Set([
 async function failed(response: Response) {
   try {
     const body = (await response.json()) as { error?: { message?: string } }
-    return body.error?.message ?? response.statusText
+    return body.error?.message ?? requestFailed(response.status)
   } catch {
-    return response.statusText
+    return requestFailed(response.status)
   }
 }
 

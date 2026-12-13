@@ -138,6 +138,7 @@ People make their own keys for scripts, Home Assistant, the browser extension an
 - **Sign-in for the API:** a session cookie (the web app) or `Authorization: Bearer mrn_…` (everything else).
 - **Stable within a major version.** Changes are added, not broken; anything removed is marked deprecated for at least one minor release first. CI compares the spec with the last release's and fails on an unannounced breaking change.
 - **Errors** have one shape: `{ error: { code, message, fields? } }`, with stable `code`s and messages safe to show.
+- **Another service failing is 503** (decided December 13, 2026): an AI provider, a recipe site, Kroger, the mail service, or a job that failed while a request waited for it, answers `503`, not `502`. Cloudflare, in front of many servers, puts its own page in place of a 502 or 504, so Merran's message was lost and the app showed an empty error. Merran never answers 502 or 504 itself, so those always come from a proxy in front of it.
 - **Lists are paged** with cursors, and big imports and runs return a job to follow.
 - **Live updates** stay as server-sent events (`/api/events`), also open to API keys with read access.
 

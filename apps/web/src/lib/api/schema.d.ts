@@ -21577,7 +21577,7 @@ export interface operations {
                 };
             };
             /** @description The provider couldn't be reached, or answered with an error. */
-            502: {
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -21735,7 +21735,7 @@ export interface operations {
                 };
             };
             /** @description The provider couldn't be reached, or answered with an error. */
-            502: {
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -22047,7 +22047,7 @@ export interface operations {
                 };
             };
             /** @description Couldn't reach Mealie, or it isn't Mealie. */
-            502: {
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -22107,7 +22107,7 @@ export interface operations {
                 };
             };
             /** @description Couldn't reach Mealie, or it isn't Mealie. */
-            502: {
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -26353,7 +26353,7 @@ export interface operations {
                 };
             };
             /** @description The AI didn't answer, or reading it didn't finish (`job_failed`). */
-            502: {
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -28397,7 +28397,7 @@ export interface operations {
                 };
             };
             /** @description The site couldn't be reached, or turned Merran away. */
-            502: {
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -28655,7 +28655,7 @@ export interface operations {
                 };
             };
             /** @description The AI provider failed. */
-            502: {
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -28745,7 +28745,7 @@ export interface operations {
                 };
             };
             /** @description The AI provider failed. */
-            502: {
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -29599,7 +29599,7 @@ export interface operations {
                 };
             };
             /** @description USDA or the AI didn't answer, or working it out didn't finish (`job_failed`). */
-            502: {
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -30476,7 +30476,7 @@ export interface operations {
                 };
             };
             /** @description The image provider didn't answer, or making it didn't finish (`job_failed`). */
-            502: {
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -30611,7 +30611,7 @@ export interface operations {
                 };
             };
             /** @description The AI provider failed. */
-            502: {
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -30971,7 +30971,7 @@ export interface operations {
                 };
             };
             /** @description The AI provider failed. */
-            502: {
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -31309,7 +31309,7 @@ export interface operations {
                 };
             };
             /** @description The mail service did not accept the email. */
-            502: {
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -31398,7 +31398,7 @@ export interface operations {
                 };
             };
             /** @description The provider couldn't be reached, or answered with an error. */
-            502: {
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -31565,7 +31565,7 @@ export interface operations {
                 };
             };
             /** @description The provider couldn't be reached, or answered with an error. */
-            502: {
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -31666,7 +31666,7 @@ export interface operations {
                 };
             };
             /** @description Nothing answered at the address, or it isn't FlareSolverr. */
-            502: {
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -31892,7 +31892,7 @@ export interface operations {
                 };
             };
             /** @description Kroger didn't answer. */
-            502: {
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -31970,7 +31970,7 @@ export interface operations {
                 };
             };
             /** @description USDA didn't answer. */
-            502: {
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -33544,7 +33544,7 @@ export interface operations {
                 };
             };
             /** @description Kroger didn't answer, or the check didn't finish (`job_failed`). */
-            502: {
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

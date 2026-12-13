@@ -152,7 +152,7 @@ describe("importing a link", () => {
       ["https://cooking.example/menu.pdf", 422, "not_a_page"],
       // A video, without yt-dlp and ffmpeg here.
       ["https://www.youtube.com/watch?v=abc", 422, "video_tools_missing"],
-      ["https://cooking.example/gone", 502, "site_unreachable"],
+      ["https://cooking.example/gone", 503, "site_unreachable"],
       ["http://192.168.1.20/recipes/soup", 400, "private_address"],
       ["soup", 400, "not_a_link"],
     ] as const

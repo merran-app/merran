@@ -37,7 +37,7 @@ const route = createRoute({
       "No USDA key on the server, and no AI for the household."
     ),
     429: errorResponse("USDA's limit for the hour, or this month's AI limit."),
-    502: errorResponse(
+    503: errorResponse(
       "USDA or the AI didn't answer, or working it out didn't finish (`job_failed`)."
     ),
     ...SIGNED_IN_ERRORS,

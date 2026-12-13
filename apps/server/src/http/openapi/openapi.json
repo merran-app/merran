@@ -23021,7 +23021,7 @@
               }
             }
           },
-          "502": {
+          "503": {
             "description": "The provider couldn't be reached, or answered with an error.",
             "content": {
               "application/json": {
@@ -23238,7 +23238,7 @@
               }
             }
           },
-          "502": {
+          "503": {
             "description": "The provider couldn't be reached, or answered with an error.",
             "content": {
               "application/json": {
@@ -23661,7 +23661,7 @@
               }
             }
           },
-          "502": {
+          "503": {
             "description": "Couldn't reach Mealie, or it isn't Mealie.",
             "content": {
               "application/json": {
@@ -23738,7 +23738,7 @@
               }
             }
           },
-          "502": {
+          "503": {
             "description": "Couldn't reach Mealie, or it isn't Mealie.",
             "content": {
               "application/json": {
@@ -29864,7 +29864,7 @@
               }
             }
           },
-          "502": {
+          "503": {
             "description": "The AI didn't answer, or reading it didn't finish (`job_failed`).",
             "content": {
               "application/json": {
@@ -33055,7 +33055,7 @@
               }
             }
           },
-          "502": {
+          "503": {
             "description": "The site couldn't be reached, or turned Merran away.",
             "content": {
               "application/json": {
@@ -33411,7 +33411,7 @@
               }
             }
           },
-          "502": {
+          "503": {
             "description": "The AI provider failed.",
             "content": {
               "application/json": {
@@ -33535,7 +33535,7 @@
               }
             }
           },
-          "502": {
+          "503": {
             "description": "The AI provider failed.",
             "content": {
               "application/json": {
@@ -34754,7 +34754,7 @@
               }
             }
           },
-          "502": {
+          "503": {
             "description": "USDA or the AI didn't answer, or working it out didn't finish (`job_failed`).",
             "content": {
               "application/json": {
@@ -36113,7 +36113,7 @@
               }
             }
           },
-          "502": {
+          "503": {
             "description": "The image provider didn't answer, or making it didn't finish (`job_failed`).",
             "content": {
               "application/json": {
@@ -36317,7 +36317,7 @@
               }
             }
           },
-          "502": {
+          "503": {
             "description": "The AI provider failed.",
             "content": {
               "application/json": {
@@ -36846,7 +36846,7 @@
               }
             }
           },
-          "502": {
+          "503": {
             "description": "The AI provider failed.",
             "content": {
               "application/json": {
@@ -37316,7 +37316,7 @@
               }
             }
           },
-          "502": {
+          "503": {
             "description": "The mail service did not accept the email.",
             "content": {
               "application/json": {
@@ -37430,7 +37430,7 @@
               }
             }
           },
-          "502": {
+          "503": {
             "description": "The provider couldn't be reached, or answered with an error.",
             "content": {
               "application/json": {
@@ -37657,7 +37657,7 @@
               }
             }
           },
-          "502": {
+          "503": {
             "description": "The provider couldn't be reached, or answered with an error.",
             "content": {
               "application/json": {
@@ -37796,7 +37796,7 @@
               }
             }
           },
-          "502": {
+          "503": {
             "description": "Nothing answered at the address, or it isn't FlareSolverr.",
             "content": {
               "application/json": {
@@ -38103,7 +38103,7 @@
               }
             }
           },
-          "502": {
+          "503": {
             "description": "Kroger didn't answer.",
             "content": {
               "application/json": {
@@ -38200,7 +38200,7 @@
               }
             }
           },
-          "502": {
+          "503": {
             "description": "USDA didn't answer.",
             "content": {
               "application/json": {
@@ -40473,7 +40473,7 @@
               }
             }
           },
-          "502": {
+          "503": {
             "description": "Kroger didn't answer, or the check didn't finish (`job_failed`).",
             "content": {
               "application/json": {

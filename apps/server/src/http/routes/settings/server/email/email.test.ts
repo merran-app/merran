@@ -116,13 +116,13 @@ test("provider errors and refused recipients are safe and always close the trans
     new Error("provider response with re_test_secret_123456")
   )
   const response = await admin.post(path)
-  expect(response.status).toBe(502)
+  expect(response.status).toBe(503)
   expect(await response.text()).not.toContain("re_test_secret_123456")
   smtp.send.mockResolvedValueOnce({
     accepted: [],
     rejected: ["kyle@example.com"],
   })
-  expect((await admin.post(path)).status).toBe(502)
+  expect((await admin.post(path)).status).toBe(503)
   expect(smtp.close).toHaveBeenCalledTimes(2)
 })
 

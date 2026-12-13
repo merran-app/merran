@@ -33,7 +33,7 @@ const route = createRoute({
     ),
     422: errorResponse("Kroger isn't set up, or there's no store picked."),
     429: errorResponse("Kroger's daily limit for the app is used up."),
-    502: errorResponse(
+    503: errorResponse(
       "Kroger didn't answer, or the check didn't finish (`job_failed`)."
     ),
     ...SIGNED_IN_ERRORS,

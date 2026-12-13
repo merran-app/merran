@@ -79,7 +79,7 @@ const route = createRoute({
       "It isn't a receipt (`receipt_is_recipe` when it's a recipe), or the model can't read photos or PDFs."
     ),
     429: errorResponse("This month's AI limit is reached."),
-    502: errorResponse(
+    503: errorResponse(
       "The AI didn't answer, or reading it didn't finish (`job_failed`)."
     ),
     ...SIGNED_IN_ERRORS,

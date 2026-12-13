@@ -102,7 +102,7 @@ const useFlareSolverr = (address: string | null) =>
 describe("importing from a site that turns Merran away", () => {
   test("is refused as before without FlareSolverr", async () => {
     const res = await importLink(GUARDED)
-    expect(res.status).toBe(502)
+    expect(res.status).toBe(503)
     expect((await res.json()).error.message).toMatch(/Type the recipe in/)
     expect(askedFlareSolverr()).toHaveLength(0)
   })
@@ -133,7 +133,7 @@ describe("importing from a site that turns Merran away", () => {
   test("says so when FlareSolverr can't get through either", async () => {
     flareSolverr = "fails"
     const res = await importLink(GUARDED)
-    expect(res.status).toBe(502)
+    expect(res.status).toBe(503)
     expect((await res.json()).error.message).toMatch(
       /even through FlareSolverr. Import it with the browser extension/
     )
