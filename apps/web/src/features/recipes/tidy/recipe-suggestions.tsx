@@ -9,6 +9,7 @@ import { useCapability } from "@/features/capabilities/queries"
 
 import { ReviewOverlay } from "./review-overlay"
 import { ProposalReview } from "./proposal-review"
+import { useProposalSummary } from "./proposal-summary"
 import { recipeProposalsQuery, type Proposal } from "./queries"
 
 /**
@@ -17,6 +18,7 @@ import { recipeProposalsQuery, type Proposal } from "./queries"
  */
 export function RecipeSuggestions({ recipeId }: { recipeId: string }) {
   const { t } = useTranslation()
+  const proposalSummary = useProposalSummary()
   const aiOn = useCapability("ai")
   const { data } = useQuery({
     ...recipeProposalsQuery(recipeId),
@@ -44,7 +46,7 @@ export function RecipeSuggestions({ recipeId }: { recipeId: string }) {
                 ? t("recipes.review.fromNoteHere", {
                     summary: proposal.summary,
                   })
-                : t("recipes.tidy.waitingHere", { summary: proposal.summary })}
+                : proposalSummary(proposal)}
             </span>
             <Button
               variant="outline"

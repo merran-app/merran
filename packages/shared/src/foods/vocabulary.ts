@@ -1,5 +1,6 @@
 import type { AisleKey } from "../list/aisles.ts"
 import { BRANDS_EN } from "./data/brands-en.ts"
+import { NAMES_DE } from "./data/de.ts"
 import { NAMES_EN } from "./data/en.ts"
 import { FOODS } from "./data/foods.ts"
 
@@ -283,7 +284,7 @@ function build(
 }
 
 /** Each language's names, and its lookup. */
-const NAMES: Record<string, FoodNames> = { en: NAMES_EN }
+const NAMES: Record<string, FoodNames> = { en: NAMES_EN, de: NAMES_DE }
 const VOCABULARIES: Record<string, Vocabulary> = {
   en: build("en", NAMES_EN, BRANDS_EN),
 }

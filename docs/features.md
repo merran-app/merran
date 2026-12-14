@@ -91,7 +91,8 @@ Keep this page current: when a feature is built, changed, planned or dropped, up
 | Nutrition worked out from USDA data or by AI, with plan totals | Key | Built | Module: a free USDA key; AI estimates without one. Worked out by itself when a recipe's saved, and for the whole library. The foods Merran knows have their USDA food checked by hand, so they aren't searched for. Available in alpha.4: free-key signup steps and email/spam guidance in Settings. Since November 24, 2026, **Work out nutrition** is a job: it waits up to 10 seconds and then hands over, the recipe says "Working out nutrition…" meanwhile (after a reload too), and whoever pressed it gets a notice when it's done ([what it built](performance.md#what-slice-4-built)) |
 | What recipes cost, and a weekly budget, in any currency | Key | Built | Module (stores): each line's share of its product's price at the household's Kroger store (by weight or volume, a baking staple's density, or a can as one can), shown on recipes and cards when three in five lines have a price; the Plan page says what the week comes to against the budget, and Fill the week and the autoplan pick recipes that fit what's left of it more |
 | AI photos in a consistent style for recipes without one | Key | Built | Module, off by default; an OpenAI or Google key; four styles per household, one by itself for each new recipe, or the whole library. Since November 24, 2026, **Make a photo** is a job in the same way: it waits up to 10 seconds, then the recipe says "Making a photo…" and whoever pressed it gets a notice ([what it built](performance.md#what-slice-4-built)) |
-| Recipe translations, step photos, meaning-based search | Detail | Later | |
+| Recipe translation | Detail | Built | English or German from the recipe menu and Tidy up, with before and after text and selective application. |
+| Step photos, meaning-based search | Detail | Later | |
 
 ## Cooking
 

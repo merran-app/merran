@@ -1,8 +1,9 @@
 import { describe, expect, test } from "vitest"
 import { BRANDS_EN } from "./data/brands-en.ts"
+import { NAMES_DE } from "./data/de.ts"
 import { NAMES_EN } from "./data/en.ts"
 import { FOODS } from "./data/foods.ts"
-import { findFood } from "./vocabulary.ts"
+import { findFood, foodName } from "./vocabulary.ts"
 
 // The vocabulary's data holding together, and finding foods in words.
 
@@ -18,8 +19,11 @@ const wordsOf = (name: string) =>
 
 describe("the data", () => {
   test("names, parents and brands are of foods it knows", () => {
-    for (const key of Object.keys(NAMES_EN))
-      expect(FOODS, key).toHaveProperty([key])
+    for (const names of [NAMES_EN, NAMES_DE]) {
+      for (const key of Object.keys(names)) {
+        expect(FOODS, key).toHaveProperty([key])
+      }
+    }
     for (const [key, facts] of Object.entries(FOODS)) {
       if (facts.parent)
         expect(FOODS, `${key}'s parent`).toHaveProperty([facts.parent])
@@ -31,6 +35,15 @@ describe("the data", () => {
 
   test("keys are food keys: lowercase", () => {
     for (const key of Object.keys(FOODS)) expect(key).toBe(key.toLowerCase())
+  })
+
+  test("uses German labels where available and catalog keys otherwise", () => {
+    expect(foodName("sugar", "de")).toBe("Zucker")
+    expect(foodName("flour", "de")).toBe("Mehl")
+    expect(foodName("baking powder", "de")).toBe("Backpulver")
+    expect(foodName("egg", "de")).toBe("Ei")
+    expect(foodName("baking powder", "en")).toBe("baking powder")
+    expect(foodName("miso", "de")).toBe("miso")
   })
 
   test("most foods have a USDA food, by its FoodData Central id", () => {

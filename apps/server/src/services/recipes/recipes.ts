@@ -277,15 +277,17 @@ async function fill(
   recipe: Recipe,
   input: RecipeInput,
   marks?: readonly MarkedLine[],
-  foods?: readonly FoodLine[]
+  foods?: readonly FoodLine[],
+  translatedIngredients = false
 ) {
   const markOf = marksFrom(
     marks ?? (recipe.ingredients.isInitialized() ? markedLines(recipe) : [])
   )
   const chosenOf = chosenFrom(recipe, foods)
-  const linesBefore = recipe.ingredients.isInitialized()
-    ? recipe.ingredients.getItems().map((line) => line.rawText)
+  const ingredientsBefore = recipe.ingredients.isInitialized()
+    ? recipe.ingredients.getItems()
     : []
+  const linesBefore = ingredientsBefore.map((line) => line.rawText)
   const servingsBefore = toNumber(recipe.servings)
   recipe.name = input.name
   recipe.description = input.description
@@ -298,9 +300,23 @@ async function fill(
   recipe.sourceUrl = input.sourceUrl
   recipe.rating = input.rating
 
+  const ingredients = splitSections(input.ingredients)
+  if (
+    translatedIngredients &&
+    ingredients.length !== ingredientsBefore.length
+  ) {
+    throw new AppError(
+      "conflict",
+      "proposal_outdated",
+      "The ingredients changed since the translation was prepared."
+    )
+  }
   recipe.ingredients.set(
-    splitSections(input.ingredients).map((item, position) => {
+    ingredients.map((item, position) => {
       const parsed = parseIngredient(item.text)
+      const original = translatedIngredients
+        ? ingredientsBefore[position]
+        : undefined
       const chosen = chosenOf(parsed.text, parsed.food)
       return tx.create(RecipeIngredient, {
         household: householdId,
@@ -313,9 +329,13 @@ async function fill(
         unit: parsed.unitId,
         food: parsed.food,
         note: parsed.note,
-        mark: markOf(parsed.text, parsed.food),
-        foodKey: chosen?.food ?? null,
-        foodSource: chosen?.source ?? null,
+        mark: original
+          ? (original.mark ?? null)
+          : markOf(parsed.text, parsed.food),
+        foodKey: original ? (original.foodKey ?? null) : (chosen?.food ?? null),
+        foodSource: original
+          ? (original.foodSource ?? null)
+          : (chosen?.source ?? null),
       })
     })
   )
@@ -523,6 +543,8 @@ export async function updateRecipe(
     marks?: readonly MarkedLine[]
     /** The food lines Merran doesn't know are, when tidy up said. */
     foods?: readonly FoodLine[]
+    /** A translation keeps the same ingredient on each line. */
+    translatedIngredients?: boolean
     /** Tidy up looked at it. */
     tidied?: boolean
   }
@@ -548,7 +570,8 @@ export async function updateRecipe(
         recipe,
         options.input,
         options.marks,
-        options.foods
+        options.foods,
+        options.translatedIngredients
       )
       if (options.tidied) recipe.tidiedAt = new Date()
       // Only the tags it had can have been left with no recipe.
@@ -562,7 +585,11 @@ export async function updateRecipe(
         })
       }
       const missing = !recipe.nutrition && Boolean(options.input.servings)
-      return { id: recipe.id, workOut: ingredientsChanged || missing }
+      return {
+        id: recipe.id,
+        workOut:
+          (!options.translatedIngredients && ingredientsChanged) || missing,
+      }
     }
   )
   if (id.workOut) {
