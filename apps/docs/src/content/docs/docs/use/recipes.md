@@ -112,6 +112,8 @@ Optional **Tidy up** uses AI and asks you to review suggested changes. In alpha.
 
 **Tidy up** keeps the recipe's language. If you want another language, choose **Translate** in the recipe menu or in **Tidy up**, then choose English or German. Review the before and after text and select the sections you want to apply.
 
+After an import, **Finish importing** offers translation when Merran detects that the recipe is written in a different language from the app. Choose **Continue to recipe** to go straight to the saved recipe.
+
 ## Scale servings and change units
 
 1. Open the recipe's ingredient list.

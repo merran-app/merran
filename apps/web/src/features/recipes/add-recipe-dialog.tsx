@@ -86,6 +86,7 @@ export function AddRecipeDialog({ trigger }: { trigger?: React.ReactElement }) {
     await navigate({
       to: "/recipes/$slug",
       params: { slug: result.recipe.slug },
+      search: { translateImport: true },
     })
   }
 
@@ -96,7 +97,11 @@ export function AddRecipeDialog({ trigger }: { trigger?: React.ReactElement }) {
     if (!stillOpen.current) return
     setOpen(false)
     setView("link")
-    await navigate({ to: "/recipes/$slug", params: { slug: recipe.slug } })
+    await navigate({
+      to: "/recipes/$slug",
+      params: { slug: recipe.slug },
+      search: { translateImport: true },
+    })
   }
 
   const onSubmit = form.handleSubmit(async ({ url }) => {

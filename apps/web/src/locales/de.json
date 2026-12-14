@@ -2086,6 +2086,9 @@
     "translate": {
       "menu": "Übersetzen",
       "suggested": "Übersetzungsvorschlag auf {{language}}.",
+      "importTitle": "Import abschließen",
+      "importHint": "Das Rezept ist gespeichert. Erkannte Sprache: {{from}}. Du kannst einen Übersetzungsvorschlag auf {{to}} erstellen lassen.",
+      "importSkip": "Zum Rezept",
       "title": "{{name}} übersetzen",
       "description": "Wähle die Zielsprache. Du kannst die Übersetzung vor dem Übernehmen prüfen.",
       "language": "Zielsprache",

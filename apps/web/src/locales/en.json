@@ -2088,6 +2088,9 @@
     "translate": {
       "menu": "Translate",
       "suggested": "Suggested translation into {{language}}.",
+      "importTitle": "Finish importing",
+      "importHint": "Your recipe is saved. Its detected language is {{from}}. You can ask for a translation into {{to}}.",
+      "importSkip": "Continue to recipe",
       "title": "Translate {{name}}",
       "description": "Choose a target language. You can review the translation before applying it.",
       "language": "Target language",
