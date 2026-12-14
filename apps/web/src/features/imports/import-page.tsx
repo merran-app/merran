@@ -507,6 +507,22 @@ function CameIn({
               />
             )}
             <RecipeLink recipe={recipe} />
+            {!recipe.thumb && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="ms-auto shrink-0"
+                render={
+                  <Link
+                    to="/recipes/$slug"
+                    params={{ slug: recipe.slug }}
+                    search={{ addPhoto: true }}
+                  />
+                }
+              >
+                {t("recipes.photo.complete")}
+              </Button>
+            )}
           </li>
         ))}
       </ul>

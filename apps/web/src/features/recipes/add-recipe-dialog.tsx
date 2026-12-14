@@ -82,21 +82,54 @@ export function AddRecipeDialog({ trigger }: { trigger?: React.ReactElement }) {
     }
     await refresh()
     setOpen(false)
-    toast.success(t("recipes.import.added", { name: result.recipe.name }))
-    await navigate({
-      to: "/recipes/$slug",
-      params: { slug: result.recipe.slug },
+    await imported(
+      result.recipe,
+      t("recipes.import.added", { name: result.recipe.name }),
+      true
+    )
+  }
+
+  async function imported(
+    recipe: Recipe,
+    message: string,
+    openRecipe: boolean
+  ) {
+    toast.success(message, {
+      action:
+        recipe.photo || openRecipe
+          ? undefined
+          : {
+              label: t("recipes.photo.complete"),
+              onClick: () =>
+                void navigate({
+                  to: "/recipes/$slug",
+                  params: { slug: recipe.slug },
+                  search: { addPhoto: true },
+                }),
+            },
     })
+    if (openRecipe) {
+      await navigate({
+        to: "/recipes/$slug",
+        params: { slug: recipe.slug },
+        search: recipe.photo ? {} : { addPhoto: true },
+      })
+    }
   }
 
   /** Read by AI: opened, unless the dialog was closed while it read. */
   async function addedByAi(recipe: Recipe) {
     await refresh()
-    toast.success(t("recipes.import.ai.added", { name: recipe.name }))
-    if (!stillOpen.current) return
-    setOpen(false)
-    setView("link")
-    await navigate({ to: "/recipes/$slug", params: { slug: recipe.slug } })
+    const openRecipe = stillOpen.current
+    if (openRecipe) {
+      setOpen(false)
+      setView("link")
+    }
+    await imported(
+      recipe,
+      t("recipes.import.ai.added", { name: recipe.name }),
+      openRecipe
+    )
   }
 
   const onSubmit = form.handleSubmit(async ({ url }) => {
