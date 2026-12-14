@@ -478,6 +478,30 @@ describe("what a recipe can do without", () => {
 })
 
 describe("tidying many recipes", () => {
+  test("applies a manual correction only to a selected section", async () => {
+    const dish = await addRecipe({ ...RISOTTO, name: "Proposal edits example" })
+    const suggested = await tidyUp(dish.slug, ["steps", "ingredients"])
+    expect(suggested.status).toBe(200)
+    const { proposal } = await suggested.json()
+    const path = `/api/proposals/${proposal.id}/apply`
+    const steps = ["Soften the mushrooms, then add stock gradually."]
+    const rejected = await kyle.post(path, {
+      sections: ["ingredients"],
+      edits: { steps },
+    })
+    expect(rejected.status).toBe(400)
+    const applied = await kyle.post(path, {
+      sections: ["steps"],
+      edits: { steps },
+    })
+    expect(applied.status, await applied.clone().text()).toBe(200)
+    const saved = await applied.json()
+    expect(saved.proposal.after.steps).toEqual(steps)
+    expect(
+      saved.recipe.steps.map(({ text }: { text: string }) => text)
+    ).toEqual(steps)
+  })
+
   beforeAll(async () => {
     for (const name of ["Fish Pie", "Lamb Stew", "Leek Soup"]) {
       await addRecipe({ ...RISOTTO, name })
