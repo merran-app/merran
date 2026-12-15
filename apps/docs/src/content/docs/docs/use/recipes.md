@@ -114,6 +114,8 @@ Optional **Tidy up** uses AI and asks you to review suggested changes. In alpha.
 
 After an import, **Finish importing** offers translation when Merran detects that the recipe is written in a different language from the app. Choose **Continue to recipe** to go straight to the saved recipe.
 
+Choose **Edit suggestion** beside a text section to correct it before you apply it. **Restore AI suggestion** puts the proposed text back. Only selected sections are applied, and Merran keeps a version of the recipe.
+
 ## Scale servings and change units
 
 1. Open the recipe's ingredient list.

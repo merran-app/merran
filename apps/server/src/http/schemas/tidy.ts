@@ -8,7 +8,7 @@ import {
 import { JOB_STATUSES, PROPOSAL_KINDS } from "../../database/entities/index.ts"
 import { IDS, RECIPE, TIMES } from "./examples.ts"
 import { ImportSchema } from "./import-history.ts"
-import { RecipeSchema } from "./recipes.ts"
+import { RecipeInputSchema, RecipeSchema } from "./recipes.ts"
 
 export const TidySectionSchema = z.enum(TIDY_SECTIONS).openapi("TidySection", {
   description:
@@ -172,11 +172,28 @@ export const TidyInputSchema = z
   })
   .openapi("TidyInput", { example: { sections: ["steps", "tags", "marks"] } })
 
+const editable = RecipeInputSchema.shape
+export const ProposalEditsSchema = z
+  .strictObject({
+    ingredients: editable.ingredients.removeDefault().optional(),
+    steps: editable.steps.removeDefault().optional(),
+    tags: editable.tags.removeDefault().optional(),
+    description: z.string().trim().max(2000).nullable().optional(),
+    notes: z.string().trim().max(5000).nullable().optional(),
+  })
+  .openapi("ProposalEdits")
+
+export type ProposalEdits = z.output<typeof ProposalEditsSchema>
+
 export const ApplyInputSchema = z
   .object({
     sections: z.array(ProposalSectionSchema).optional().openapi({
       description:
         "For changes to a recipe: the sections to apply. The rest are skipped.",
+    }),
+    edits: ProposalEditsSchema.optional().openapi({
+      description:
+        "Manual replacements for selected text sections in this proposal.",
     }),
   })
   .openapi("ApplyInput", { example: { sections: ["steps", "marks"] } })

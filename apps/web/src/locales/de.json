@@ -2193,6 +2193,9 @@
       "noFood": "Noch nicht benannt."
     },
     "review": {
+      "editProposal": "Vorschlag bearbeiten",
+      "resetProposalEdit": "KI-Vorschlag wiederherstellen",
+      "editProposalSection": "Vorschlag bearbeiten: {{section}}",
       "fromNote": "Aus einer Kochnotiz: „{{note}}“",
       "fromNoteLabel": "Aus einer Kochnotiz",
       "fromNoteHere": "Änderung aus einer Kochnotiz: {{summary}}",

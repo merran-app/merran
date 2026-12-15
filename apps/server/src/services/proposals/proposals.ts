@@ -9,6 +9,7 @@ import type { EntityManager } from "@mikro-orm/sql"
 import { AppError } from "../../core/errors.ts"
 import { Proposal, User } from "../../database/entities/index.ts"
 import { RecipeInputSchema } from "../../http/schemas/recipes.ts"
+import type { ProposalEdits } from "../../http/schemas/tidy.ts"
 import {
   ImportPayload,
   ListPayload,
@@ -216,9 +217,20 @@ export async function applyProposal(
     userId: string | null
     proposalId: string
     sections?: readonly ProposalSection[]
+    edits?: ProposalEdits
   }
 ) {
   const proposal = await findPending(em, options.proposalId)
+  if (
+    Object.keys(options.edits ?? {}).length > 0 &&
+    !["tidy", "note", "edit"].includes(proposal.kind)
+  ) {
+    throw new AppError(
+      "invalid",
+      "invalid_proposal_edit",
+      "This suggestion has no editable recipe sections."
+    )
+  }
   const applied = await applyKind(em, deps, proposal, options)
   // An import that takes a while goes on in the background.
   const started = applied && "started" in applied ? applied.started : null
@@ -242,6 +254,7 @@ async function applyKind(
     householdId: string
     userId: string | null
     sections?: readonly ProposalSection[]
+    edits?: ProposalEdits
   }
 ) {
   const { householdId, userId } = options
@@ -255,6 +268,7 @@ async function applyKind(
         householdId,
         userId,
         sections: options.sections ?? [],
+        edits: options.edits,
       })
     case "recipe":
       return createRecipe(em, {
@@ -326,6 +340,7 @@ async function applySections(
     householdId: string
     userId: string | null
     sections: readonly ProposalSection[]
+    edits?: ProposalEdits
   }
 ) {
   const chosen = options.sections.filter((section) => section in proposal.after)
@@ -337,9 +352,19 @@ async function applySections(
       { sections: "Pick something to apply." }
     )
   }
+  const edits = options.edits ?? {}
+  const editedSections = Object.keys(edits) as (keyof ProposalEdits)[]
+  if (editedSections.some((section) => !chosen.includes(section))) {
+    throw new AppError(
+      "invalid",
+      "invalid_proposal_edit",
+      "Edits must be to sections selected from this suggestion."
+    )
+  }
   const recipe = await findRecipe(em, proposal.recipe!.id)
   const now = await reviewSnapshot(em, recipe)
-  const { before, after } = proposal
+  const { before } = proposal
+  const after = { ...proposal.after, ...edits }
 
   const current: Record<ProposalSection, unknown> = {
     name: now.input.name,
@@ -382,7 +407,7 @@ async function applySections(
     ? after.foods
     : undefined
 
-  return updateRecipe(em, {
+  const updated = await updateRecipe(em, {
     deps: options.deps,
     householdId: options.householdId,
     userId: options.userId,
@@ -397,6 +422,8 @@ async function applySections(
       proposal.payload?.recipeTranslation === true &&
       chosen.includes("ingredients"),
   })
+  if (editedSections.length > 0) proposal.after = after
+  return updated
 }
 
 /** Dismisses a suggestion, leaving the recipe as it is. */

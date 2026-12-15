@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Spinner } from "@/components/ui/spinner"
+import { Textarea } from "@/components/ui/textarea"
 import { api, ApiError, unwrap } from "@/lib/api/client"
 import { cn } from "@/lib/utils"
 
@@ -21,6 +22,13 @@ import {
 
 import { LineChanges } from "./line-changes"
 import { useProposalSummary } from "./proposal-summary"
+import {
+  editableText,
+  isEditableSection,
+  selectedEdits,
+  type DraftEdits,
+  type EditableSection,
+} from "./proposal-edits"
 
 type Mark = "needed" | "swappable" | "optional"
 const MARKS: Mark[] = ["needed", "swappable", "optional"]
@@ -48,6 +56,16 @@ export function ProposalReview({
     () => new Set(proposal.sections)
   )
   const [busy, setBusy] = React.useState<"apply" | "dismiss" | null>(null)
+  const [draft, setDraft] = React.useState<DraftEdits>({})
+  const edits = selectedEdits(draft, picked)
+
+  function resetEdit(section: EditableSection) {
+    setDraft((current) => {
+      const next = { ...current }
+      delete next[section]
+      return next
+    })
+  }
 
   async function finish(what: "apply" | "dismiss") {
     setBusy(what)
@@ -56,7 +74,7 @@ export function ProposalReview({
         await unwrap(
           api.POST("/api/proposals/{proposalId}/apply", {
             params: { path: { proposalId: proposal.id } },
-            body: { sections: [...picked] },
+            body: { sections: [...picked], edits },
           })
         )
         toast.success(
@@ -95,6 +113,9 @@ export function ProposalReview({
       <ul className="grid gap-3">
         {proposal.sections.map((section) => {
           const id = `${proposal.id}-${section}`
+          const label = t(`recipes.tidy.sections.${section}`)
+          const editable = isEditableSection(section) ? section : null
+          const text = editable ? draft[editable] : undefined
           return (
             <li
               key={section}
@@ -114,16 +135,64 @@ export function ProposalReview({
                     })
                   }
                 />
-                <label htmlFor={id} className="text-sm font-medium">
-                  {t(`recipes.tidy.sections.${section}`)}
+                <label htmlFor={id} className="flex-1 text-sm font-medium">
+                  {label}
                 </label>
+                {editable && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={busy !== null || !picked.has(section)}
+                    onClick={() =>
+                      text === undefined
+                        ? setDraft((now) => ({
+                            ...now,
+                            [editable]: editableText(proposal.after, editable),
+                          }))
+                        : resetEdit(editable)
+                    }
+                  >
+                    {t(
+                      text === undefined
+                        ? "recipes.review.editProposal"
+                        : "recipes.review.resetProposalEdit"
+                    )}
+                  </Button>
+                )}
               </div>
-              <SectionChange
-                section={section}
-                before={proposal.before}
-                after={proposal.after}
-                tidied={proposal.kind === "tidy"}
-              />
+              {editable && text !== undefined ? (
+                <BeforeAfter
+                  tidied={proposal.kind === "tidy"}
+                  before={
+                    <p className="text-sm whitespace-pre-wrap">
+                      {editableText(proposal.before, editable) ||
+                        t("recipes.review.notSet")}
+                    </p>
+                  }
+                  after={
+                    <Textarea
+                      aria-label={t("recipes.review.editProposalSection", {
+                        section: label,
+                      })}
+                      autoFocus
+                      disabled={busy !== null || !picked.has(section)}
+                      rows={5}
+                      value={text}
+                      onChange={(event) => {
+                        const value = event.target.value
+                        setDraft((now) => ({ ...now, [editable]: value }))
+                      }}
+                    />
+                  }
+                />
+              ) : (
+                <SectionChange
+                  section={section}
+                  before={proposal.before}
+                  after={proposal.after}
+                  tidied={proposal.kind === "tidy"}
+                />
+              )}
             </li>
           )
         })}

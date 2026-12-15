@@ -59,6 +59,7 @@ export default (router: Router, deps: AppDeps) => {
       userId,
       proposalId: c.req.valid("param").proposalId,
       sections: c.req.valid("json").sections,
+      edits: c.req.valid("json").edits,
     })
     return c.json(result, 200)
   })

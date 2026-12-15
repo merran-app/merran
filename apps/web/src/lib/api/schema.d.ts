@@ -15629,6 +15629,15 @@ export interface components {
         ApplyInput: {
             /** @description For changes to a recipe: the sections to apply. The rest are skipped. */
             sections?: components["schemas"]["ProposalSection"][];
+            edits?: components["schemas"]["ProposalEdits"];
+        };
+        /** @description Manual replacements for selected text sections in this proposal. */
+        ProposalEdits: {
+            ingredients?: string[];
+            steps?: string[];
+            tags?: string[];
+            description?: string | null;
+            notes?: string | null;
         };
         /**
          * @example {
