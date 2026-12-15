@@ -12659,6 +12659,11 @@
       "ProposalEdits": {
         "type": "object",
         "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
           "ingredients": {
             "type": "array",
             "items": {
@@ -14021,11 +14026,14 @@
               "id": "0199e8b0-5a10-7a01-8b00-00000000002a",
               "status": "running",
               "library": true,
+              "mode": "review",
               "total": 52,
               "done": 12,
               "suggested": 9,
+              "applied": 0,
               "fine": 3,
               "failed": 0,
+              "failedRecipes": [],
               "stopped": null,
               "startedAt": "2026-10-01T17:30:00.000Z",
               "finishedAt": null
@@ -14054,6 +14062,21 @@
             "type": "boolean",
             "description": "Every recipe not tidied yet, rather than ones picked."
           },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "de"
+            ],
+            "description": "The target language of a bulk translation run."
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "review",
+              "apply"
+            ]
+          },
           "total": {
             "type": "number"
           },
@@ -14062,7 +14085,11 @@
           },
           "suggested": {
             "type": "number",
-            "description": "Recipes with suggestions waiting in Review."
+            "description": "Recipes for which the run produced a reviewable suggestion."
+          },
+          "applied": {
+            "type": "number",
+            "description": "Recipes whose suggestions the confirmed run applied automatically."
           },
           "fine": {
             "type": "number",
@@ -14070,6 +14097,24 @@
           },
           "failed": {
             "type": "number"
+          },
+          "failedRecipes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ]
+            }
           },
           "stopped": {
             "type": [
@@ -14097,11 +14142,14 @@
           "id",
           "status",
           "library",
+          "mode",
           "total",
           "done",
           "suggested",
+          "applied",
           "fine",
           "failed",
+          "failedRecipes",
           "stopped",
           "startedAt",
           "finishedAt"
@@ -14110,11 +14158,14 @@
           "id": "0199e8b0-5a10-7a01-8b00-00000000002a",
           "status": "running",
           "library": true,
+          "mode": "review",
           "total": 52,
           "done": 12,
           "suggested": 9,
+          "applied": 0,
           "fine": 3,
           "failed": 0,
+          "failedRecipes": [],
           "stopped": null,
           "startedAt": "2026-10-01T17:30:00.000Z",
           "finishedAt": null
@@ -14131,6 +14182,13 @@
             "minItems": 1,
             "maxItems": 200,
             "description": "The recipes to tidy. Left out, every recipe not tidied yet, which only household admins can start."
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "review",
+              "apply"
+            ]
           }
         },
         "example": {
@@ -14138,6 +14196,105 @@
             "0199e8b0-5a10-7a01-8b00-000000000006",
             "0199e8b0-5a10-7a01-8b00-000000000007"
           ]
+        }
+      },
+      "TidyRunReview": {
+        "type": "object",
+        "properties": {
+          "run": {
+            "$ref": "#/components/schemas/TidyRun"
+          },
+          "proposal": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Proposal"
+              },
+              {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              }
+            ]
+          },
+          "remaining": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "run",
+          "proposal",
+          "remaining"
+        ],
+        "example": {
+          "run": {
+            "id": "0199e8b0-5a10-7a01-8b00-00000000002a",
+            "status": "running",
+            "library": true,
+            "mode": "review",
+            "total": 52,
+            "done": 12,
+            "suggested": 9,
+            "applied": 0,
+            "fine": 3,
+            "failed": 0,
+            "failedRecipes": [],
+            "stopped": null,
+            "startedAt": "2026-10-01T17:30:00.000Z",
+            "finishedAt": null
+          },
+          "proposal": {
+            "id": "0199e8b0-5a10-7a01-8b00-000000000029",
+            "kind": "tidy",
+            "status": "pending",
+            "resolvedAt": null,
+            "recipe": {
+              "id": "0199e8b0-5a10-7a01-8b00-000000000006",
+              "slug": "lemon-chicken",
+              "name": "Lemon Chicken"
+            },
+            "summary": "Split a long step and marked the chicken as needed.",
+            "sections": [
+              "steps",
+              "marks"
+            ],
+            "note": null,
+            "payload": null,
+            "chat": null,
+            "before": {
+              "steps": [
+                "Rub the chicken with lemon and garlic, then roast it at 200°C for 40 minutes until golden. Enjoy!"
+              ],
+              "marks": [
+                {
+                  "line": "2 lb chicken thighs",
+                  "mark": null
+                },
+                {
+                  "line": "2 lemons, juiced",
+                  "mark": null
+                }
+              ]
+            },
+            "after": {
+              "steps": [
+                "Rub the chicken with lemon and garlic.",
+                "Roast at 200°C for 40 minutes, until golden."
+              ],
+              "marks": [
+                {
+                  "line": "2 lb chicken thighs",
+                  "mark": "needed"
+                },
+                {
+                  "line": "2 lemons, juiced",
+                  "mark": "needed"
+                }
+              ]
+            },
+            "createdAt": "2026-10-01T17:30:00.000Z"
+          },
+          "remaining": 9
         }
       },
       "CookNote": {
@@ -34291,7 +34448,7 @@
           "Review"
         ],
         "summary": "Tidy up many recipes",
-        "description": "Tidies recipes in the background, one at a time, with the suggestions left in the Review queue: the ones picked, or every recipe not tidied yet (household admins only), say after moving from another app. It stops if there's no AI, this month's limit is reached, a key runs out of credit, or three recipes in a row fail. Follow it at `GET /recipes/tidy`. With an API key, it needs the `recipes: write` permission.",
+        "description": "Tidies picked recipes or the library in the background, one at a time. Suggestions wait for review by default. Household admins can start a library run or choose to save proposed changes automatically as recipe versions. It stops if there's no AI, this month's limit is reached, a key runs out of credit, or three recipes in a row fail. Follow it at GET /recipes/tidy. With an API key, it needs the `recipes: write` permission.",
         "security": [
           {
             "session": []
@@ -34347,6 +34504,16 @@
           },
           "403": {
             "description": "Not allowed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A library run with different options is already in progress.",
             "content": {
               "application/json": {
                 "schema": {
@@ -34432,6 +34599,175 @@
           },
           "409": {
             "description": "It has already finished.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/recipes/tidy/{runId}/review": {
+      "get": {
+        "operationId": "nextTidyRunProposal",
+        "tags": [
+          "Review"
+        ],
+        "summary": "Next recipe suggestion from a run",
+        "description": "The oldest pending proposal produced by this run, with its progress and remaining review count. With an API key, it needs the `recipes: read` permission.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          },
+          {
+            "oauth": []
+          }
+        ],
+        "x-merran-permission": "recipes:read",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "example": "0199e8b0-5a10-7a01-8b00-00000000002a"
+            },
+            "required": true,
+            "name": "runId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The next suggestion, if ready.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TidyRunReview"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such run in this household.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/recipes/translate": {
+      "post": {
+        "operationId": "startRecipeTranslationRun",
+        "tags": [
+          "Review"
+        ],
+        "summary": "Translate the recipe library",
+        "description": "Starts a background run for one target language. Only recipes confidently identified as using a different language are considered. Pending translations for the same language are kept. By default, proposals wait for review. Household admins may opt into applying them as recipe versions. Follow the run at GET /recipes/tidy.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "language": {
+                    "type": "string",
+                    "enum": [
+                      "en",
+                      "de"
+                    ]
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "review",
+                      "apply"
+                    ]
+                  }
+                },
+                "required": [
+                  "language"
+                ],
+                "example": {
+                  "language": "de"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Started, or the matching run already going.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TidyRun"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "There are no recipes to translate.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A library run with different options is in progress.",
             "content": {
               "application/json": {
                 "schema": {

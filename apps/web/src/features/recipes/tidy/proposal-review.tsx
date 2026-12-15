@@ -42,11 +42,13 @@ export function ProposalReview({
   proposal,
   onDone,
   className,
+  skipLabel,
 }: {
   proposal: Proposal
   /** Applied or dismissed. */
   onDone?: (what: "applied" | "dismissed") => void
   className?: string
+  skipLabel?: string
 }) {
   const { t } = useTranslation()
   const proposalSummary = useProposalSummary()
@@ -204,7 +206,7 @@ export function ProposalReview({
           onClick={() => void finish("dismiss")}
         >
           {busy === "dismiss" && <Spinner data-icon="inline-start" />}
-          {t("recipes.tidy.dismiss")}
+          {skipLabel ?? t("recipes.tidy.dismiss")}
         </Button>
         <Button
           disabled={busy !== null || picked.size === 0}

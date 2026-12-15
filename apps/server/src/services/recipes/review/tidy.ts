@@ -313,6 +313,9 @@ export async function proposeTidy(
     sections?: readonly TidySection[]
     /** The library run asking. */
     jobId?: string | null
+    signal?: AbortSignal
+    /** A run can apply its new proposal in the same transaction. */
+    onSaved?: (em: EntityManager, proposalId: string) => Promise<void>
   }
 ): Promise<ProposalView | null> {
   const recipe = await findRecipe(em, options.recipe)
@@ -338,6 +341,7 @@ export async function proposeTidy(
     (model) =>
       generateText({
         model,
+        abortSignal: options.signal,
         system: systemFor(sections, householdTags),
         prompt: recipeText(
           current.input,
@@ -347,6 +351,7 @@ export async function proposeTidy(
         maxOutputTokens: 12_000,
       })
   )
+  options.signal?.throwIfAborted()
   const { before, after } = changesFrom(
     current,
     sections,
@@ -397,6 +402,7 @@ export async function proposeTidy(
         })
       }
       await tx.flush()
+      await options.onSaved?.(tx, proposal.id)
       return proposal.id
     }
   )

@@ -2095,7 +2095,14 @@
       "description": "Choose a target language. You can review the translation before applying it.",
       "language": "Target language",
       "working": "Translating…",
-      "already": "The recipe already uses that language."
+      "already": "The recipe already uses that language.",
+      "bulk": "Bulk translate",
+      "bulkHint": "Merran only translates recipes it identifies as using another language. Your AI provider may charge for translations.",
+      "bulkStarted": "Bulk translation started.",
+      "bulkBanner": "Bulk translation: {{done}} of {{total}}.",
+      "bulkGoing": "Bulk translation is running: {{done}} of {{total}}…",
+      "bulkDone_one": "{{count}} recipe checked for translation.",
+      "bulkDone_other": "{{count}} recipes checked for translation."
     },
     "tidy": {
       "menu": "Tidy up",
@@ -2190,9 +2197,25 @@
         "free": "Your own AI address runs it, so it costs nothing.",
         "confirm": "Tidy them up",
         "started_one": "Tidying {{count}} recipe.",
-        "started_other": "Tidying {{count}} recipes."
+        "started_other": "Tidying {{count}} recipes.",
+        "bulkDescription": "Merran checks recipes that are new or have changed since they were last optimized."
       },
-      "noFood": "Not named yet."
+      "noFood": "Not named yet.",
+      "bulk": "Bulk optimize",
+      "bulkMode": "How to handle suggestions",
+      "reviewOneByOne": "Review one at a time",
+      "applyAutomatically": "Apply automatically",
+      "startAutoApply": "Start and apply automatically",
+      "autoApplyHint": "Merran applies suggestions for this run as they are made. It saves a recipe version before each change.",
+      "reviewOneHint": "Review one recipe at a time. Edit the suggestions, apply selected sections, or skip the recipe.",
+      "waitingForProposal": "Preparing the next suggestion…",
+      "noMoreRunProposals": "This run has no more suggestions to review.",
+      "retryRunReview": "Try again",
+      "bulkTitle": "Recipe library tools",
+      "skipRecipe": "Skip recipe",
+      "automaticSummary": "Changed: {{applied}}. Skipped: {{skipped}}. Failed: {{failed}}.",
+      "failedRecipes": "Recipes that failed",
+      "runFailed": "This run ended before it finished."
     },
     "review": {
       "editProposal": "Edit suggestion",

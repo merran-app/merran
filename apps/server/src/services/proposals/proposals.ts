@@ -1,13 +1,16 @@
 import { sameValue } from "./comparison.ts"
-import type {
-  FoodLine,
-  MarkedLine,
-  ProposalSection,
-  TidyValues,
+import { LockMode } from "@mikro-orm/core"
+import {
+  PROPOSAL_SECTIONS,
+  type FoodLine,
+  type MarkedLine,
+  type ProposalSection,
+  type TidyValues,
 } from "@merran/shared"
 import type { EntityManager } from "@mikro-orm/sql"
 import { AppError } from "../../core/errors.ts"
-import { Proposal, User } from "../../database/entities/index.ts"
+import { Proposal, Recipe, User } from "../../database/entities/index.ts"
+import { inHouseholdTransaction } from "../../database/transactions.ts"
 import { RecipeInputSchema } from "../../http/schemas/recipes.ts"
 import type { ProposalEdits } from "../../http/schemas/tidy.ts"
 import {
@@ -245,6 +248,46 @@ export async function applyProposal(
   }
 }
 
+/** Applies a proposal created by the expressly authorized library run. */
+export async function applyRunProposal(
+  em: EntityManager,
+  deps: AfterSaveDeps,
+  options: {
+    householdId: string
+    userId: string | null
+    proposalId: string
+    runId: string
+  }
+) {
+  await inHouseholdTransaction(em, options.householdId, async (tx) => {
+    const proposal = await findPending(tx, options.proposalId)
+    if (
+      proposal.job !== options.runId ||
+      !proposal.recipe ||
+      !["tidy", "edit"].includes(proposal.kind)
+    ) {
+      throw new AppError(
+        "conflict",
+        "proposal_run_mismatch",
+        "This suggestion is not part of this run."
+      )
+    }
+    // Read the current recipe after acquiring its write lock, so the version
+    // check covers edits made while the model was running.
+    await tx.findOneOrFail(Recipe, proposal.recipe.id, {
+      lockMode: LockMode.PESSIMISTIC_WRITE,
+    })
+    await applySections(tx, proposal, {
+      ...options,
+      deps,
+      sections: PROPOSAL_SECTIONS.filter(
+        (section) => section in proposal.after
+      ),
+    })
+    resolve(tx, proposal, "applied", options.userId)
+    await tx.flush()
+  })
+}
 /** What applying each kind of suggestion does; the recipe it made or changed. */
 async function applyKind(
   em: EntityManager,
@@ -416,11 +459,14 @@ async function applySections(
     // A cooking note's or the assistant's change is an edit, as if they'd
     // made it themselves.
     source: proposal.kind === "tidy" ? "tidy" : "edit",
+    tidied: proposal.kind === "tidy",
     marks,
     foods,
     translatedIngredients:
       proposal.payload?.recipeTranslation === true &&
-      chosen.includes("ingredients"),
+      chosen.includes("ingredients") &&
+      (edits.ingredients === undefined ||
+        sameValue(edits.ingredients, proposal.after.ingredients)),
   })
   if (editedSections.length > 0) proposal.after = after
   return updated

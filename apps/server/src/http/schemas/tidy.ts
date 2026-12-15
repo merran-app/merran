@@ -1,6 +1,7 @@
 import { z } from "@hono/zod-openapi"
 import {
   INGREDIENT_MARKS,
+  LOCALE_CODES,
   PROPOSAL_SECTIONS,
   PROPOSAL_STATUSES,
   TIDY_SECTIONS,
@@ -175,6 +176,7 @@ export const TidyInputSchema = z
 const editable = RecipeInputSchema.shape
 export const ProposalEditsSchema = z
   .strictObject({
+    name: editable.name.optional(),
     ingredients: editable.ingredients.removeDefault().optional(),
     steps: editable.steps.removeDefault().optional(),
     tags: editable.tags.removeDefault().optional(),
@@ -221,15 +223,25 @@ const RUN = {
   id: IDS.tidyRun,
   status: "running" as const,
   library: true,
+  mode: "review" as const,
   total: 52,
   done: 12,
   suggested: 9,
+  applied: 0,
   fine: 3,
   failed: 0,
+  failedRecipes: [],
   stopped: null,
   startedAt: TIMES.created,
   finishedAt: null,
 }
+
+export const TidyRunModeSchema = z.enum(["review", "apply"])
+
+export const TidyRunFailureSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+})
 
 export const TidyRunSchema = z
   .object({
@@ -238,15 +250,25 @@ export const TidyRunSchema = z
     library: z.boolean().openapi({
       description: "Every recipe not tidied yet, rather than ones picked.",
     }),
+    language: z.enum(LOCALE_CODES).optional().openapi({
+      description: "The target language of a bulk translation run.",
+    }),
+    mode: TidyRunModeSchema,
     total: z.number(),
     done: z.number(),
     suggested: z.number().openapi({
-      description: "Recipes with suggestions waiting in Review.",
+      description:
+        "Recipes for which the run produced a reviewable suggestion.",
+    }),
+    applied: z.number().openapi({
+      description:
+        "Recipes whose suggestions the confirmed run applied automatically.",
     }),
     fine: z
       .number()
       .openapi({ description: "Recipes with nothing to change." }),
     failed: z.number(),
+    failedRecipes: z.array(TidyRunFailureSchema),
     stopped: z.string().nullable().openapi({
       description:
         "Why it stopped before the end, when it did: no AI, this month's limit, no credit, or three failures in a row.",
@@ -255,6 +277,16 @@ export const TidyRunSchema = z
     finishedAt: z.iso.datetime().nullable(),
   })
   .openapi("TidyRun", { example: RUN })
+
+export const TidyRunReviewSchema = z
+  .object({
+    run: TidyRunSchema,
+    proposal: ProposalSchema.nullable(),
+    remaining: z.number(),
+  })
+  .openapi("TidyRunReview", {
+    example: { run: RUN, proposal: PROPOSAL, remaining: 9 },
+  })
 
 export const TidyRunsSchema = z
   .object({
@@ -271,6 +303,7 @@ export const TidyRunInputSchema = z
       description:
         "The recipes to tidy. Left out, every recipe not tidied yet, which only household admins can start.",
     }),
+    mode: TidyRunModeSchema.optional(),
   })
   .openapi("TidyRunInput", {
     example: { ids: [IDS.lemonChicken, IDS.garlicRice] },

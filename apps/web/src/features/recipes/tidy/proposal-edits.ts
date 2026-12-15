@@ -10,6 +10,7 @@ export function isEditableSection(
   section: ProposalSection
 ): section is EditableSection {
   switch (section) {
+    case "name":
     case "description":
     case "ingredients":
     case "steps":
@@ -37,6 +38,9 @@ export function selectedEdits(
   ][]) {
     if (!picked.has(section)) continue
     switch (section) {
+      case "name":
+        edits.name = text.trim()
+        break
       case "ingredients":
       case "steps":
       case "tags":

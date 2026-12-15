@@ -3417,7 +3417,7 @@ export interface paths {
         put?: never;
         /**
          * Tidy up many recipes
-         * @description Tidies recipes in the background, one at a time, with the suggestions left in the Review queue: the ones picked, or every recipe not tidied yet (household admins only), say after moving from another app. It stops if there's no AI, this month's limit is reached, a key runs out of credit, or three recipes in a row fail. Follow it at `GET /recipes/tidy`. With an API key, it needs the `recipes: write` permission.
+         * @description Tidies picked recipes or the library in the background, one at a time. Suggestions wait for review by default. Household admins can start a library run or choose to save proposed changes automatically as recipe versions. It stops if there's no AI, this month's limit is reached, a key runs out of credit, or three recipes in a row fail. Follow it at GET /recipes/tidy. With an API key, it needs the `recipes: write` permission.
          */
         post: operations["startTidyRun"];
         delete?: never;
@@ -3440,6 +3440,46 @@ export interface paths {
          * @description The suggestions it made stay in Review. The recipe it's on is cut off, not counted as failed; it takes a moment, so the answer may still say it's running. With an API key, it needs the `recipes: write` permission.
          */
         post: operations["stopTidyRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recipes/tidy/{runId}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Next recipe suggestion from a run
+         * @description The oldest pending proposal produced by this run, with its progress and remaining review count. With an API key, it needs the `recipes: read` permission.
+         */
+        get: operations["nextTidyRunProposal"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recipes/translate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Translate the recipe library
+         * @description Starts a background run for one target language. Only recipes confidently identified as using a different language are considered. Pending translations for the same language are kept. By default, proposals wait for review. Household admins may opt into applying them as recipe versions. Follow the run at GET /recipes/tidy.
+         */
+        post: operations["startRecipeTranslationRun"];
         delete?: never;
         options?: never;
         head?: never;
@@ -15633,6 +15673,7 @@ export interface components {
         };
         /** @description Manual replacements for selected text sections in this proposal. */
         ProposalEdits: {
+            name?: string;
             ingredients?: string[];
             steps?: string[];
             tags?: string[];
@@ -16330,11 +16371,14 @@ export interface components {
          *           "id": "0199e8b0-5a10-7a01-8b00-00000000002a",
          *           "status": "running",
          *           "library": true,
+         *           "mode": "review",
          *           "total": 52,
          *           "done": 12,
          *           "suggested": 9,
+         *           "applied": 0,
          *           "fine": 3,
          *           "failed": 0,
+         *           "failedRecipes": [],
          *           "stopped": null,
          *           "startedAt": "2026-10-01T17:30:00.000Z",
          *           "finishedAt": null
@@ -16353,11 +16397,14 @@ export interface components {
          *       "id": "0199e8b0-5a10-7a01-8b00-00000000002a",
          *       "status": "running",
          *       "library": true,
+         *       "mode": "review",
          *       "total": 52,
          *       "done": 12,
          *       "suggested": 9,
+         *       "applied": 0,
          *       "fine": 3,
          *       "failed": 0,
+         *       "failedRecipes": [],
          *       "stopped": null,
          *       "startedAt": "2026-10-01T17:30:00.000Z",
          *       "finishedAt": null
@@ -16369,13 +16416,26 @@ export interface components {
             status: "queued" | "running" | "done" | "failed" | "cancelled";
             /** @description Every recipe not tidied yet, rather than ones picked. */
             library: boolean;
+            /**
+             * @description The target language of a bulk translation run.
+             * @enum {string}
+             */
+            language?: "en" | "de";
+            /** @enum {string} */
+            mode: "review" | "apply";
             total: number;
             done: number;
-            /** @description Recipes with suggestions waiting in Review. */
+            /** @description Recipes for which the run produced a reviewable suggestion. */
             suggested: number;
+            /** @description Recipes whose suggestions the confirmed run applied automatically. */
+            applied: number;
             /** @description Recipes with nothing to change. */
             fine: number;
             failed: number;
+            failedRecipes: {
+                id: string;
+                name: string;
+            }[];
             /** @description Why it stopped before the end, when it did: no AI, this month's limit, no credit, or three failures in a row. */
             stopped: string | null;
             /** Format: date-time */
@@ -16394,6 +16454,85 @@ export interface components {
         TidyRunInput: {
             /** @description The recipes to tidy. Left out, every recipe not tidied yet, which only household admins can start. */
             ids?: string[];
+            /** @enum {string} */
+            mode?: "review" | "apply";
+        };
+        /**
+         * @example {
+         *       "run": {
+         *         "id": "0199e8b0-5a10-7a01-8b00-00000000002a",
+         *         "status": "running",
+         *         "library": true,
+         *         "mode": "review",
+         *         "total": 52,
+         *         "done": 12,
+         *         "suggested": 9,
+         *         "applied": 0,
+         *         "fine": 3,
+         *         "failed": 0,
+         *         "failedRecipes": [],
+         *         "stopped": null,
+         *         "startedAt": "2026-10-01T17:30:00.000Z",
+         *         "finishedAt": null
+         *       },
+         *       "proposal": {
+         *         "id": "0199e8b0-5a10-7a01-8b00-000000000029",
+         *         "kind": "tidy",
+         *         "status": "pending",
+         *         "resolvedAt": null,
+         *         "recipe": {
+         *           "id": "0199e8b0-5a10-7a01-8b00-000000000006",
+         *           "slug": "lemon-chicken",
+         *           "name": "Lemon Chicken"
+         *         },
+         *         "summary": "Split a long step and marked the chicken as needed.",
+         *         "sections": [
+         *           "steps",
+         *           "marks"
+         *         ],
+         *         "note": null,
+         *         "payload": null,
+         *         "chat": null,
+         *         "before": {
+         *           "steps": [
+         *             "Rub the chicken with lemon and garlic, then roast it at 200°C for 40 minutes until golden. Enjoy!"
+         *           ],
+         *           "marks": [
+         *             {
+         *               "line": "2 lb chicken thighs",
+         *               "mark": null
+         *             },
+         *             {
+         *               "line": "2 lemons, juiced",
+         *               "mark": null
+         *             }
+         *           ]
+         *         },
+         *         "after": {
+         *           "steps": [
+         *             "Rub the chicken with lemon and garlic.",
+         *             "Roast at 200°C for 40 minutes, until golden."
+         *           ],
+         *           "marks": [
+         *             {
+         *               "line": "2 lb chicken thighs",
+         *               "mark": "needed"
+         *             },
+         *             {
+         *               "line": "2 lemons, juiced",
+         *               "mark": "needed"
+         *             }
+         *           ]
+         *         },
+         *         "createdAt": "2026-10-01T17:30:00.000Z"
+         *       },
+         *       "remaining": 9
+         *     }
+         */
+        TidyRunReview: {
+            run: components["schemas"]["TidyRun"];
+            proposal: components["schemas"]["Proposal"] & (Record<string, never> | null);
+            remaining: number;
         };
         /**
          * @example {
@@ -29314,6 +29453,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description A library run with different options is already in progress. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     stopTidyRun: {
@@ -29364,6 +29512,120 @@ export interface operations {
                 };
             };
             /** @description It has already finished. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    nextTidyRunProposal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                runId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The next suggestion, if ready. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TidyRunReview"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such run in this household. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    startRecipeTranslationRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    language: "en" | "de";
+                    /** @enum {string} */
+                    mode?: "review" | "apply";
+                };
+            };
+        };
+        responses: {
+            /** @description Started, or the matching run already going. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TidyRun"];
+                };
+            };
+            /** @description There are no recipes to translate. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description A library run with different options is in progress. */
             409: {
                 headers: {
                     [name: string]: unknown;

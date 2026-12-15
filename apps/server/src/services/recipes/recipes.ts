@@ -573,11 +573,12 @@ export async function updateRecipe(
         options.foods,
         options.translatedIngredients
       )
-      if (options.tidied) recipe.tidiedAt = new Date()
       // Only the tags it had can have been left with no recipe.
       await pruneTags(tx, tagIdsBefore)
       const tagsAfter = (await tagsOf(tx, [recipe.id])).get(recipe.id) ?? []
       const parts = changedParts(before, describeRecipe(recipe, tagsAfter))
+      if (options.tidied) recipe.tidiedAt = new Date()
+      else if (parts.length > 0) recipe.tidiedAt = null
       if (parts.length > 0) {
         await record(tx, options.householdId, {
           type: "recipe.updated",

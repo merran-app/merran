@@ -1,4 +1,6 @@
+import { LockMode } from "@mikro-orm/core"
 import type { EntityManager } from "@mikro-orm/sql"
+import { LOCALE_CODES, type Locale } from "@merran/shared"
 import { z } from "zod"
 import { AppError } from "../../../core/errors.ts"
 import {
@@ -8,11 +10,16 @@ import {
   Recipe,
 } from "../../../database/entities/index.ts"
 import { forHousehold, HOUSEHOLD_FILTER } from "../../../database/scope.ts"
+import { inHouseholdTransaction } from "../../../database/transactions.ts"
+import { TidyRunFailureSchema } from "../../../http/schemas/tidy.ts"
 import { ACTIVE, enqueue } from "../../jobs/jobs.ts"
 import { JobStopped, type JobHandler } from "../../jobs/runner.ts"
+import { applyRunProposal } from "../../proposals/proposals.ts"
+import { describeProposal } from "../../proposals/views.ts"
 import { appLink, recipeRef } from "../../webhooks/payloads.ts"
 import { record } from "../../webhooks/record.ts"
 import { proposeTidy } from "./tidy.ts"
+import { proposeTranslation } from "./translate.ts"
 
 // Tidying many recipes in the background: the household's whole library
 // (every recipe not tidied yet, say after moving from Mealie), the ones
@@ -33,16 +40,20 @@ const Payload = z.object({
   userId: z.string().nullable(),
   /** After an import, by itself: not shown as a run. */
   auto: z.boolean().default(false),
+  language: z.enum(LOCALE_CODES).optional(),
+  mode: z.enum(["review", "apply"]).default("review"),
 })
 
 const Counts = z.object({
   total: z.number(),
   done: z.number(),
-  /** Recipes with suggestions waiting in Review. */
+  /** Recipes for which the run produced a reviewable suggestion. */
   suggested: z.number(),
+  applied: z.number().default(0),
   /** Recipes it found nothing to change in. */
   fine: z.number(),
   failed: z.number(),
+  failedRecipes: z.array(TidyRunFailureSchema).default([]),
   /** Why it stopped before the end, when it did. */
   stopped: z.string().nullable(),
 })
@@ -52,8 +63,10 @@ const counting = (total: number): Counts => ({
   total,
   done: 0,
   suggested: 0,
+  applied: 0,
   fine: 0,
   failed: 0,
+  failedRecipes: [],
   stopped: null,
 })
 
@@ -85,60 +98,85 @@ export const tidyRunJob: JobHandler = {
     deps,
   }) {
     if (!householdId) throw new Error("Tidying needs a household.")
-    const { ids, userId } = Payload.parse(payload)
+    const { ids, userId, language, mode } = Payload.parse(payload)
     const recipes = await em.find(
       Recipe,
-      ids ? { id: { $in: ids } } : { tidiedAt: null },
-      { fields: ["id"], orderBy: { createdAt: "asc", id: "asc" } }
+      ids ? { id: { $in: ids } } : language ? {} : { tidiedAt: null },
+      { fields: ["id", "name"], orderBy: { createdAt: "asc", id: "asc" } }
     )
     const counts = counting(recipes.length)
     await progress(0, counts.total, counts)
     let inARow = 0
 
-    for (const { id } of recipes) {
+    const onSaved =
+      mode === "apply"
+        ? async (tx: EntityManager, proposalId: string) => {
+            if (signal.aborted) throw new JobStopped()
+            await applyRunProposal(tx, deps, {
+              householdId,
+              userId,
+              proposalId,
+              runId: jobId,
+            })
+          }
+        : undefined
+
+    for (const { id, name } of recipes) {
       if (signal.aborted) throw new JobStopped()
       try {
         // A fresh view for each, so a long run doesn't hold every recipe.
-        const proposal = await proposeTidy(
-          deps,
-          forHousehold(deps.database.em, householdId),
-          { householdId, userId, recipe: id, jobId }
-        )
-        if (proposal) counts.suggested++
-        else counts.fine++
+        const recipeEm = forHousehold(deps.database.em, householdId)
+        const place = {
+          householdId,
+          userId,
+          recipe: id,
+          jobId,
+          signal,
+          onSaved,
+        }
+        const proposal = language
+          ? await proposeTranslation(deps, recipeEm, { ...place, language })
+          : await proposeTidy(deps, recipeEm, place)
+        if (!proposal) counts.fine++
+        else if (mode === "apply") counts.applied++
+        else counts.suggested++
         inARow = 0
       } catch (err) {
-        // Stopped while it was on this one, which didn't fail.
-        if (signal.aborted) throw err
+        if (signal.aborted) throw new JobStopped()
         counts.failed++
+        counts.failedRecipes.push({ id, name })
         inARow++
         if (stopsTheRun(err)) {
           counts.stopped = (err as AppError).message
-          break
         }
         if (!(err instanceof AppError)) {
-          logger.warn({ err, recipe: id }, "A recipe couldn't be tidied")
+          logger.warn(
+            { err, recipe: id },
+            "A recipe couldn't be reviewed by AI"
+          )
         }
-        if (inARow >= FAILURES_IN_A_ROW) {
+        if (!counts.stopped && inARow >= FAILURES_IN_A_ROW) {
           counts.stopped =
             err instanceof AppError
               ? err.message
-              : "Three recipes in a row couldn't be tidied."
-          break
+              : "Three recipes in a row couldn't be processed."
         }
       }
       counts.done++
       await progress(counts.done, counts.total, counts)
+      if (counts.stopped) break
     }
     await progress(counts.done, counts.total, counts)
     // Open pages show what it suggested.
-    if (counts.suggested > 0) {
+    if (counts.suggested > 0 || counts.applied > 0) {
       deps.events.changed(householdId, {
         area: "recipes",
         by: null,
         client: null,
       })
-      await recordTidyReady(em, householdId, jobId)
+      if (!language && counts.suggested > 0) {
+        await recordTidyReady(em, householdId, jobId)
+      }
     }
     return counts
   },
@@ -190,6 +228,8 @@ export async function startTidyRun(
     /** The recipes picked; none for every one not tidied yet. */
     ids?: readonly string[] | null
     auto?: boolean
+    language?: Locale
+    mode?: "review" | "apply"
   }
 ) {
   const ids = options.ids
@@ -197,27 +237,65 @@ export async function startTidyRun(
     : null
   const total = ids
     ? await em.count(Recipe, { id: { $in: ids } })
-    : await em.count(Recipe, { tidiedAt: null })
+    : await em.count(Recipe, options.language ? {} : { tidiedAt: null })
   if (total === 0) {
-    throw ids
-      ? new AppError("invalid", "no_recipes", "Pick some recipes to tidy up.")
-      : new AppError(
+    throw options.language
+      ? new AppError(
           "invalid",
-          "all_tidied",
-          "Every recipe has been tidied up already."
+          "no_recipes",
+          "There are no recipes to translate."
         )
+      : ids
+        ? new AppError("invalid", "no_recipes", "Pick some recipes to tidy up.")
+        : new AppError(
+            "invalid",
+            "all_tidied",
+            "Every recipe has been tidied up already."
+          )
   }
-  return enqueue(em, {
+  const request = {
     kind: KIND,
     householdId: options.householdId,
-    payload: { ids, userId: options.userId, auto: options.auto ?? false },
+    payload: {
+      ids,
+      userId: options.userId,
+      auto: options.auto ?? false,
+      mode: options.mode ?? "review",
+      ...(options.language ? { language: options.language } : {}),
+    },
     createdBy: options.userId,
     // The whole library, once at a time.
-    ...(ids ? {} : { key: `tidy:${options.householdId}` }),
+    ...(ids
+      ? {}
+      : {
+          key: `tidy:${options.householdId}`,
+        }),
     // A failed run isn't tried again by itself: what it did stays done.
     maxAttempts: 1,
     result: counting(total),
-  })
+  }
+  // Serialize starts for this household, including requests from different
+  // devices choosing different modes. Picked recipes still work independently.
+  const job = ids
+    ? await enqueue(em, request)
+    : await inHouseholdTransaction(em, options.householdId, async (tx) => {
+        await tx.findOneOrFail(Household, options.householdId, {
+          lockMode: LockMode.PESSIMISTIC_WRITE,
+        })
+        return enqueue(tx, request)
+      })
+  const active = Payload.parse(job.payload)
+  if (
+    active.language !== options.language ||
+    active.mode !== (options.mode ?? "review")
+  ) {
+    throw new AppError(
+      "conflict",
+      "recipe_run_in_progress",
+      "A run with different options is already in progress."
+    )
+  }
+  return job
 }
 
 /**
@@ -255,6 +333,8 @@ export function describeTidyRun(job: Job) {
     status: job.status,
     /** Every recipe not tidied yet, rather than ones picked. */
     library: payload.success ? payload.data.ids === null : false,
+    mode: payload.data?.mode ?? "review",
+    ...(payload.data?.language ? { language: payload.data.language } : {}),
     ...(counts.success ? counts.data : counting(0)),
     startedAt: job.startedAt?.toISOString() ?? null,
     finishedAt: job.finishedAt?.toISOString() ?? null,
@@ -307,4 +387,22 @@ export async function findTidyRun(
     throw new AppError("not_found", "run_not_found", "There's no such run.")
   }
   return job
+}
+
+export async function reviewTidyRun(em: EntityManager, job: Job) {
+  const where = {
+    job: job.id,
+    status: "pending",
+    recipe: { deletedAt: null },
+  } as const
+  const [[proposal], remaining] = await em.findAndCount(Proposal, where, {
+    populate: ["recipe"],
+    orderBy: { createdAt: "asc", id: "asc" },
+    limit: 1,
+  })
+  return {
+    run: describeTidyRun(job),
+    proposal: proposal ? describeProposal(proposal) : null,
+    remaining,
+  }
 }

@@ -24,7 +24,7 @@ const route = createRoute({
   tags: ["Review"],
   summary: "Tidy up many recipes",
   description:
-    "Tidies recipes in the background, one at a time, with the suggestions left in the Review queue: the ones picked, or every recipe not tidied yet (household admins only), say after moving from another app. It stops if there's no AI, this month's limit is reached, a key runs out of credit, or three recipes in a row fail. Follow it at `GET /recipes/tidy`.",
+    "Tidies picked recipes or the library in the background, one at a time. Suggestions wait for review by default. Household admins can start a library run or choose to save proposed changes automatically as recipe versions. It stops if there's no AI, this month's limit is reached, a key runs out of credit, or three recipes in a row fail. Follow it at GET /recipes/tidy.",
   ...openToKeys("recipes", "write"),
   request: {
     body: {
@@ -35,18 +35,20 @@ const route = createRoute({
   responses: {
     202: jsonResponse(TidyRunSchema, "Started, or the one already going."),
     400: errorResponse("Nothing to tidy."),
+    409: errorResponse(
+      "A library run with different options is already in progress."
+    ),
     ...SIGNED_IN_ERRORS,
   },
 })
 
 export default (router: Router, _deps: AppDeps) => {
   router.openapi(route, async (c) => {
-    const { ids } = c.req.valid("json")
+    const { ids, mode } = c.req.valid("json")
     // The whole library is a household admin's to start.
-    const { em, householdId, userId } = ids
-      ? inHousehold(c)
-      : asHouseholdAdmin(c)
-    const job = await startTidyRun(em, { householdId, userId, ids })
+    const { em, householdId, userId } =
+      ids && mode !== "apply" ? inHousehold(c) : asHouseholdAdmin(c)
+    const job = await startTidyRun(em, { householdId, userId, ids, mode })
     return c.json(describeTidyRun(job), 202)
   })
 }
