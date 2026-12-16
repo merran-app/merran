@@ -5,6 +5,7 @@
 
 import { foodsFdc } from "./foods-fdc.ts"
 import { foodsCoverage } from "./foods.ts"
+import { googleCalendar } from "./google-calendar.ts"
 import { rotateSecret } from "./rotate-secret.ts"
 import { showSetupCode } from "./setup-code.ts"
 import { resetAccountPassword } from "./reset-password.ts"
@@ -32,6 +33,11 @@ const COMMANDS: Record<
     description:
       "Change the server's secret, sealing every saved key again with the new one.",
     run: () => rotateSecret(),
+  },
+  "google-calendar": {
+    description:
+      "Create or synchronize the household's dedicated Google calendar.",
+    run: googleCalendar,
   },
   foods: {
     description:
