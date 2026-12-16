@@ -9,5 +9,5 @@ export const Route = createFileRoute("/_app/recipes/imports/$importId")({
 
 function ImportRoute() {
   const { importId } = Route.useParams()
-  return <ImportPage importId={importId} />
+  return <ImportPage key={importId} importId={importId} />
 }

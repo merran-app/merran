@@ -12,9 +12,11 @@ import { ReviewOverlay } from "./tidy/review-overlay"
 
 export function ImportedRecipePhoto({
   recipeId,
+  onUploaded,
   onClose,
 }: {
   recipeId: string
+  onUploaded?: () => Promise<unknown>
   onClose: () => void
 }) {
   const { t } = useTranslation()
@@ -23,7 +25,7 @@ export function ImportedRecipePhoto({
   const saved = useMutation({
     mutationFn: (photo: File) => uploadRecipePhoto(recipeId, photo),
     onSuccess: async () => {
-      await refresh()
+      await Promise.all([refresh(), onUploaded?.()])
       onClose()
     },
   })

@@ -1603,6 +1603,8 @@
     },
     "error": "Grund für den Abbruch: {{error}}",
     "cameIn": "Importiert",
+    "missingPhotos": "Fehlende Fotos",
+    "noMissingPhotos": "Hier gibt es keine Rezepte ohne Foto.",
     "alreadyHere": "Schon in deinen Rezepten",
     "didntComeIn": "Nicht importiert",
     "deleteTicked_one": "{{count}} löschen",

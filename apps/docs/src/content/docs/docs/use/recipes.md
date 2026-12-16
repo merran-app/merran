@@ -153,7 +153,7 @@ The same card also accepts Paprika exports. Merran's own household archive uses 
 
 An import's page has three lists, a hundred at a time (**Next 100** shows more):
 
-- **Came in:** each recipe it brought in. Tick some and choose **Delete** with their count, such as **Delete 3**, to move them to Recently deleted.
+- **Came in:** each recipe it brought in. When the import finishes, turn on **Missing photos** to see only recipes without a photo and use **Add a recipe photo** beside any of them. Turn the filter off or leave the page whenever you're done. In the full list, tick recipes and choose **Delete** with their count, such as **Delete 3**, to move them to Recently deleted.
 - **Already in your recipes:** each linked to the one you have.
 - **Didn't come in:** each with why. **Try again** starts a new import of just those, and of any it never got to. For a file, Merran keeps the upload for a week after an import with failures; after that, upload it again. For Mealie through its API, enter the **API token** again.
 

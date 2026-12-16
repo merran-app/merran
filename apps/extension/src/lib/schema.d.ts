@@ -12147,6 +12147,33 @@ export interface components {
                 /** @description Whether there are more: ask again from further on. */
                 more: boolean;
             };
+            /** @description The active recipes it brought in that have no photo, 100 at a time, when requested. */
+            cameInWithoutPhoto?: {
+                items: {
+                    position: number;
+                    recipe: {
+                        id: string;
+                        slug: string;
+                        name: string;
+                        /** @description Its card photo. */
+                        photo: string | null;
+                        /** @description Its photo as a small square, for small tiles. */
+                        thumb: string | null;
+                        /** @description In Recently deleted. */
+                        deleted: boolean;
+                        /** @description Changed since it came in. */
+                        changed: boolean;
+                        /** @description On the plan. */
+                        planned: boolean;
+                        /** @description Cooked since it came in. */
+                        cooked: boolean;
+                        /** @description Moved to Recently deleted by Undo. */
+                        undone: boolean;
+                    };
+                }[];
+                /** @description Whether there are more: ask again from further on. */
+                more: boolean;
+            };
             /** @description What was already in the household's recipes, 100 at a time. */
             alreadyHere: {
                 items: {
@@ -23694,6 +23721,8 @@ export interface operations {
             query?: {
                 /** @description Where the recipes it brought in start: 100 for the next page. */
                 cameIn?: number | null;
+                /** @description Ask for the recipes without a photo, starting at 0 for the first page. */
+                cameInWithoutPhoto?: number | null;
                 /** @description Where what was already here starts. */
                 alreadyHere?: number | null;
                 /** @description Where what didn't come in starts. */

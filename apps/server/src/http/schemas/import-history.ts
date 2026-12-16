@@ -148,6 +148,19 @@ const page = <T extends z.ZodType>(item: T, description: string) =>
     })
     .openapi({ description })
 
+const CameInItemSchema = z.object({
+  position: z.number().int(),
+  recipe: ImportRecipeSchema.extend({
+    deleted: z.boolean().openapi({ description: "In Recently deleted." }),
+    changed: z.boolean().openapi({ description: "Changed since it came in." }),
+    planned: z.boolean().openapi({ description: "On the plan." }),
+    cooked: z.boolean().openapi({ description: "Cooked since it came in." }),
+    undone: z
+      .boolean()
+      .openapi({ description: "Moved to Recently deleted by Undo." }),
+  }),
+})
+
 export const ImportDetailSchema = ImportSchema.extend({
   items: z
     .array(
@@ -163,25 +176,11 @@ export const ImportDetailSchema = ImportSchema.extend({
       description:
         "Several links' or a collection's links, in order, as it goes. Empty for other imports.",
     }),
-  cameIn: page(
-    z.object({
-      position: z.number().int(),
-      recipe: ImportRecipeSchema.extend({
-        deleted: z.boolean().openapi({ description: "In Recently deleted." }),
-        changed: z
-          .boolean()
-          .openapi({ description: "Changed since it came in." }),
-        planned: z.boolean().openapi({ description: "On the plan." }),
-        cooked: z
-          .boolean()
-          .openapi({ description: "Cooked since it came in." }),
-        undone: z
-          .boolean()
-          .openapi({ description: "Moved to Recently deleted by Undo." }),
-      }),
-    }),
-    "The recipes it brought in, 100 at a time."
-  ),
+  cameIn: page(CameInItemSchema, "The recipes it brought in, 100 at a time."),
+  cameInWithoutPhoto: page(
+    CameInItemSchema,
+    "The active recipes it brought in that have no photo, 100 at a time, when requested."
+  ).optional(),
   alreadyHere: page(
     z.object({
       position: z.number().int(),
@@ -277,6 +276,9 @@ const offset = (description: string) =>
 export const ImportPagesQuery = z.object({
   cameIn: offset(
     "Where the recipes it brought in start: 100 for the next page."
+  ),
+  cameInWithoutPhoto: offset(
+    "Ask for the recipes without a photo, starting at 0 for the first page."
   ),
   alreadyHere: offset("Where what was already here starts."),
   didntComeIn: offset("Where what didn't come in starts."),

@@ -1605,6 +1605,8 @@
     },
     "error": "Why it stopped: {{error}}",
     "cameIn": "Came in",
+    "missingPhotos": "Missing photos",
+    "noMissingPhotos": "No recipes without photos here.",
     "alreadyHere": "Already in your recipes",
     "didntComeIn": "Didn't come in",
     "deleteTicked_one": "Delete {{count}}",
