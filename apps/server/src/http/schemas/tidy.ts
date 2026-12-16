@@ -1,6 +1,7 @@
 import { z } from "@hono/zod-openapi"
 import {
   INGREDIENT_MARKS,
+  LOCALE_CODES,
   PROPOSAL_SECTIONS,
   PROPOSAL_STATUSES,
   TIDY_SECTIONS,
@@ -8,7 +9,7 @@ import {
 import { JOB_STATUSES, PROPOSAL_KINDS } from "../../database/entities/index.ts"
 import { IDS, RECIPE, TIMES } from "./examples.ts"
 import { ImportSchema } from "./import-history.ts"
-import { RecipeSchema } from "./recipes.ts"
+import { RecipeInputSchema, RecipeSchema } from "./recipes.ts"
 
 export const TidySectionSchema = z.enum(TIDY_SECTIONS).openapi("TidySection", {
   description:
@@ -19,7 +20,7 @@ export const ProposalSectionSchema = z
   .enum(PROPOSAL_SECTIONS)
   .openapi("ProposalSection", {
     description:
-      "A part of a recipe a suggestion can change: tidy up's sections, and the notes, which a cooking note can add to.",
+      "A part of a recipe a suggestion can change, including its name for a translation and its notes.",
   })
 
 const MarkedLineSchema = z
@@ -41,6 +42,7 @@ const FoodLineSchema = z
 
 const TidyValuesSchema = z
   .object({
+    name: z.string().optional(),
     ingredients: z.array(z.string()).optional(),
     steps: z.array(z.string()).optional(),
     tags: z.array(z.string()).optional(),
@@ -171,11 +173,29 @@ export const TidyInputSchema = z
   })
   .openapi("TidyInput", { example: { sections: ["steps", "tags", "marks"] } })
 
+const editable = RecipeInputSchema.shape
+export const ProposalEditsSchema = z
+  .strictObject({
+    name: editable.name.optional(),
+    ingredients: editable.ingredients.removeDefault().optional(),
+    steps: editable.steps.removeDefault().optional(),
+    tags: editable.tags.removeDefault().optional(),
+    description: z.string().trim().max(2000).nullable().optional(),
+    notes: z.string().trim().max(5000).nullable().optional(),
+  })
+  .openapi("ProposalEdits")
+
+export type ProposalEdits = z.output<typeof ProposalEditsSchema>
+
 export const ApplyInputSchema = z
   .object({
     sections: z.array(ProposalSectionSchema).optional().openapi({
       description:
         "For changes to a recipe: the sections to apply. The rest are skipped.",
+    }),
+    edits: ProposalEditsSchema.optional().openapi({
+      description:
+        "Manual replacements for selected text sections in this proposal.",
     }),
   })
   .openapi("ApplyInput", { example: { sections: ["steps", "marks"] } })
@@ -203,15 +223,25 @@ const RUN = {
   id: IDS.tidyRun,
   status: "running" as const,
   library: true,
+  mode: "review" as const,
   total: 52,
   done: 12,
   suggested: 9,
+  applied: 0,
   fine: 3,
   failed: 0,
+  failedRecipes: [],
   stopped: null,
   startedAt: TIMES.created,
   finishedAt: null,
 }
+
+export const TidyRunModeSchema = z.enum(["review", "apply"])
+
+export const TidyRunFailureSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+})
 
 export const TidyRunSchema = z
   .object({
@@ -220,15 +250,25 @@ export const TidyRunSchema = z
     library: z.boolean().openapi({
       description: "Every recipe not tidied yet, rather than ones picked.",
     }),
+    language: z.enum(LOCALE_CODES).optional().openapi({
+      description: "The target language of a bulk translation run.",
+    }),
+    mode: TidyRunModeSchema,
     total: z.number(),
     done: z.number(),
     suggested: z.number().openapi({
-      description: "Recipes with suggestions waiting in Review.",
+      description:
+        "Recipes for which the run produced a reviewable suggestion.",
+    }),
+    applied: z.number().openapi({
+      description:
+        "Recipes whose suggestions the confirmed run applied automatically.",
     }),
     fine: z
       .number()
       .openapi({ description: "Recipes with nothing to change." }),
     failed: z.number(),
+    failedRecipes: z.array(TidyRunFailureSchema),
     stopped: z.string().nullable().openapi({
       description:
         "Why it stopped before the end, when it did: no AI, this month's limit, no credit, or three failures in a row.",
@@ -237,6 +277,16 @@ export const TidyRunSchema = z
     finishedAt: z.iso.datetime().nullable(),
   })
   .openapi("TidyRun", { example: RUN })
+
+export const TidyRunReviewSchema = z
+  .object({
+    run: TidyRunSchema,
+    proposal: ProposalSchema.nullable(),
+    remaining: z.number(),
+  })
+  .openapi("TidyRunReview", {
+    example: { run: RUN, proposal: PROPOSAL, remaining: 9 },
+  })
 
 export const TidyRunsSchema = z
   .object({
@@ -253,6 +303,7 @@ export const TidyRunInputSchema = z
       description:
         "The recipes to tidy. Left out, every recipe not tidied yet, which only household admins can start.",
     }),
+    mode: TidyRunModeSchema.optional(),
   })
   .openapi("TidyRunInput", {
     example: { ids: [IDS.lemonChicken, IDS.garlicRice] },

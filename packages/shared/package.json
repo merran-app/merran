@@ -7,6 +7,7 @@
   "sideEffects": false,
   "exports": {
     ".": "./src/index.ts",
+    "./recipe-language": "./src/recipes/language.ts",
     "./releases": "./src/releases/versions.ts",
     "./telemetry": "./src/telemetry/report.ts"
   },
@@ -15,6 +16,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "franc-min": "6.2.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

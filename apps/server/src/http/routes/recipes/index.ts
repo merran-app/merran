@@ -10,6 +10,7 @@ import nutritionRoutes from "./nutrition/index.ts"
 import photosRoutes from "./photos/index.ts"
 import tagsRoutes from "./tags/index.ts"
 import tidyRoutes from "./tidy/index.ts"
+import translateRoutes from "./translate/index.ts"
 import recipeRoutes from "./[recipe]/index.ts"
 
 export default (router: Router, deps: AppDeps) => {
@@ -24,5 +25,6 @@ export default (router: Router, deps: AppDeps) => {
   photosRoutes(router, deps)
   tagsRoutes(router, deps)
   tidyRoutes(router, deps)
+  translateRoutes(router, deps)
   recipeRoutes(router, deps)
 }

@@ -110,6 +110,23 @@ Right-click a recipe card, or press and hold it on a phone, for **Open in a new 
 
 Optional **Tidy up** uses AI and asks you to review suggested changes. In alpha.5, **Tidy up** and a recipe’s **Review** button open a bottom drawer on mobile with a fixed heading and **Close** button; larger screens keep the dialog. Treat imported or inferred diet labels, nutrition, and costs as information to check: they depend on recognizable ingredients and available data, and are not guaranteed for every recipe.
 
+**Tidy up** keeps the recipe's language. If you want another language, choose **Translate** in the recipe menu or in **Tidy up**, then choose English or German. Review the before and after text and select the sections you want to apply.
+
+After an import, **Finish importing** offers translation when Merran detects that the recipe is written in a different language from the app. Choose **Continue to recipe** to go straight to the saved recipe.
+
+Choose **Edit suggestion** beside a text section to correct it before you apply it. **Restore AI suggestion** puts the proposed text back. Only selected sections are applied, and Merran keeps a version of the recipe.
+
+### Work through a recipe library
+
+Household admins can open **Settings → Recipes → For your household** and choose **Bulk translate** or **Bulk optimize** under **Recipe library tools**.
+
+- **Bulk translate** defaults to your app language. Choose English or German. Merran skips recipes that already use the target language, recipes whose language it can't identify, and recipes with a current translation suggestion to that language. The translation keeps ingredient quantities, timings, and the order of the recipe.
+- **Bulk optimize** checks new or edited recipes for useful changes such as clearer steps and shopping-list food names. It keeps each recipe's language.
+
+**Review one at a time** is selected by default. Merran shows the original and the suggested changes for each recipe. Select sections, use **Edit suggestion** to correct them, apply the selected changes, or choose **Skip recipe**. The next recipe opens when its suggestion is ready. You can close the review and resume from the run in settings, or open pending suggestions in **Review**.
+
+Choose **Apply automatically** and then **Start and apply automatically** to write each change as it is ready. The run shows how many recipes changed, were skipped, or failed, and names the failed recipes. Changes in either mode keep the previous recipe under **More → Versions**.
+
 ## Scale servings and change units
 
 1. Open the recipe's ingredient list.

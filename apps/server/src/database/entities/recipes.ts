@@ -87,7 +87,7 @@ export const Recipe = defineEntity({
      * date on import, or "I made this" from before it added a meal to today.
      */
     madeOffPlanAt: p.datetime().nullable(),
-    /** When tidy up last looked at it, whatever it found: library runs skip it. */
+    /** When tidy up looked at this version; cleared by a recipe content edit. */
     tidiedAt: p.datetime().nullable(),
     /** Set while the recipe is in Recently deleted. */
     deletedAt: p.datetime().nullable(),

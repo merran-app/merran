@@ -1,14 +1,18 @@
 import { sameValue } from "./comparison.ts"
-import type {
-  FoodLine,
-  MarkedLine,
-  ProposalSection,
-  TidyValues,
+import { LockMode } from "@mikro-orm/core"
+import {
+  PROPOSAL_SECTIONS,
+  type FoodLine,
+  type MarkedLine,
+  type ProposalSection,
+  type TidyValues,
 } from "@merran/shared"
 import type { EntityManager } from "@mikro-orm/sql"
 import { AppError } from "../../core/errors.ts"
-import { Proposal, User } from "../../database/entities/index.ts"
+import { Proposal, Recipe, User } from "../../database/entities/index.ts"
+import { inHouseholdTransaction } from "../../database/transactions.ts"
 import { RecipeInputSchema } from "../../http/schemas/recipes.ts"
+import type { ProposalEdits } from "../../http/schemas/tidy.ts"
 import {
   ImportPayload,
   ListPayload,
@@ -41,6 +45,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 /** What each section is called, in an error. */
 const NAMES: Record<ProposalSection, string> = {
+  name: "name",
   ingredients: "ingredients",
   steps: "steps",
   tags: "tags",
@@ -215,9 +220,20 @@ export async function applyProposal(
     userId: string | null
     proposalId: string
     sections?: readonly ProposalSection[]
+    edits?: ProposalEdits
   }
 ) {
   const proposal = await findPending(em, options.proposalId)
+  if (
+    Object.keys(options.edits ?? {}).length > 0 &&
+    !["tidy", "note", "edit"].includes(proposal.kind)
+  ) {
+    throw new AppError(
+      "invalid",
+      "invalid_proposal_edit",
+      "This suggestion has no editable recipe sections."
+    )
+  }
   const applied = await applyKind(em, deps, proposal, options)
   // An import that takes a while goes on in the background.
   const started = applied && "started" in applied ? applied.started : null
@@ -232,6 +248,46 @@ export async function applyProposal(
   }
 }
 
+/** Applies a proposal created by the expressly authorized library run. */
+export async function applyRunProposal(
+  em: EntityManager,
+  deps: AfterSaveDeps,
+  options: {
+    householdId: string
+    userId: string | null
+    proposalId: string
+    runId: string
+  }
+) {
+  await inHouseholdTransaction(em, options.householdId, async (tx) => {
+    const proposal = await findPending(tx, options.proposalId)
+    if (
+      proposal.job !== options.runId ||
+      !proposal.recipe ||
+      !["tidy", "edit"].includes(proposal.kind)
+    ) {
+      throw new AppError(
+        "conflict",
+        "proposal_run_mismatch",
+        "This suggestion is not part of this run."
+      )
+    }
+    // Read the current recipe after acquiring its write lock, so the version
+    // check covers edits made while the model was running.
+    await tx.findOneOrFail(Recipe, proposal.recipe.id, {
+      lockMode: LockMode.PESSIMISTIC_WRITE,
+    })
+    await applySections(tx, proposal, {
+      ...options,
+      deps,
+      sections: PROPOSAL_SECTIONS.filter(
+        (section) => section in proposal.after
+      ),
+    })
+    resolve(tx, proposal, "applied", options.userId)
+    await tx.flush()
+  })
+}
 /** What applying each kind of suggestion does; the recipe it made or changed. */
 async function applyKind(
   em: EntityManager,
@@ -241,6 +297,7 @@ async function applyKind(
     householdId: string
     userId: string | null
     sections?: readonly ProposalSection[]
+    edits?: ProposalEdits
   }
 ) {
   const { householdId, userId } = options
@@ -254,6 +311,7 @@ async function applyKind(
         householdId,
         userId,
         sections: options.sections ?? [],
+        edits: options.edits,
       })
     case "recipe":
       return createRecipe(em, {
@@ -325,6 +383,7 @@ async function applySections(
     householdId: string
     userId: string | null
     sections: readonly ProposalSection[]
+    edits?: ProposalEdits
   }
 ) {
   const chosen = options.sections.filter((section) => section in proposal.after)
@@ -336,11 +395,22 @@ async function applySections(
       { sections: "Pick something to apply." }
     )
   }
+  const edits = options.edits ?? {}
+  const editedSections = Object.keys(edits) as (keyof ProposalEdits)[]
+  if (editedSections.some((section) => !chosen.includes(section))) {
+    throw new AppError(
+      "invalid",
+      "invalid_proposal_edit",
+      "Edits must be to sections selected from this suggestion."
+    )
+  }
   const recipe = await findRecipe(em, proposal.recipe!.id)
   const now = await reviewSnapshot(em, recipe)
-  const { before, after } = proposal
+  const { before } = proposal
+  const after = { ...proposal.after, ...edits }
 
   const current: Record<ProposalSection, unknown> = {
+    name: now.input.name,
     ingredients: now.input.ingredients,
     steps: now.input.steps,
     tags: now.input.tags,
@@ -362,6 +432,7 @@ async function applySections(
   }
 
   const input = { ...now.input }
+  if (chosen.includes("name")) input.name = after.name!
   if (chosen.includes("ingredients")) input.ingredients = after.ingredients!
   if (chosen.includes("steps")) input.steps = after.steps!
   if (chosen.includes("tags")) input.tags = after.tags!
@@ -379,7 +450,7 @@ async function applySections(
     ? after.foods
     : undefined
 
-  return updateRecipe(em, {
+  const updated = await updateRecipe(em, {
     deps: options.deps,
     householdId: options.householdId,
     userId: options.userId,
@@ -388,9 +459,17 @@ async function applySections(
     // A cooking note's or the assistant's change is an edit, as if they'd
     // made it themselves.
     source: proposal.kind === "tidy" ? "tidy" : "edit",
+    tidied: proposal.kind === "tidy",
     marks,
     foods,
+    translatedIngredients:
+      proposal.payload?.recipeTranslation === true &&
+      chosen.includes("ingredients") &&
+      (edits.ingredients === undefined ||
+        sameValue(edits.ingredients, proposal.after.ingredients)),
   })
+  if (editedSections.length > 0) proposal.after = after
+  return updated
 }
 
 /** Dismisses a suggestion, leaving the recipe as it is. */

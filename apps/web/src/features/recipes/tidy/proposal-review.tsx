@@ -1,3 +1,4 @@
+import { foodName } from "@merran/shared"
 import * as React from "react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
@@ -6,6 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Spinner } from "@/components/ui/spinner"
+import { Textarea } from "@/components/ui/textarea"
 import { api, ApiError, unwrap } from "@/lib/api/client"
 import { cn } from "@/lib/utils"
 
@@ -19,6 +21,14 @@ import {
 } from "./queries"
 
 import { LineChanges } from "./line-changes"
+import { useProposalSummary } from "./proposal-summary"
+import {
+  editableText,
+  isEditableSection,
+  selectedEdits,
+  type DraftEdits,
+  type EditableSection,
+} from "./proposal-edits"
 
 type Mark = "needed" | "swappable" | "optional"
 const MARKS: Mark[] = ["needed", "swappable", "optional"]
@@ -32,19 +42,32 @@ export function ProposalReview({
   proposal,
   onDone,
   className,
+  skipLabel,
 }: {
   proposal: Proposal
   /** Applied or dismissed. */
   onDone?: (what: "applied" | "dismissed") => void
   className?: string
+  skipLabel?: string
 }) {
   const { t } = useTranslation()
+  const proposalSummary = useProposalSummary()
   const refreshReview = useRefreshReview()
   const refreshRecipes = useRefreshRecipes()
   const [picked, setPicked] = React.useState<Set<ProposalSection>>(
     () => new Set(proposal.sections)
   )
   const [busy, setBusy] = React.useState<"apply" | "dismiss" | null>(null)
+  const [draft, setDraft] = React.useState<DraftEdits>({})
+  const edits = selectedEdits(draft, picked)
+
+  function resetEdit(section: EditableSection) {
+    setDraft((current) => {
+      const next = { ...current }
+      delete next[section]
+      return next
+    })
+  }
 
   async function finish(what: "apply" | "dismiss") {
     setBusy(what)
@@ -53,7 +76,7 @@ export function ProposalReview({
         await unwrap(
           api.POST("/api/proposals/{proposalId}/apply", {
             params: { path: { proposalId: proposal.id } },
-            body: { sections: [...picked] },
+            body: { sections: [...picked], edits },
           })
         )
         toast.success(
@@ -85,11 +108,16 @@ export function ProposalReview({
           {t("recipes.review.fromNote", { note: proposal.note })}
         </blockquote>
       )}
-      <p className="text-sm text-muted-foreground">{proposal.summary}</p>
+      <p className="text-sm text-muted-foreground">
+        {proposalSummary(proposal)}
+      </p>
       {proposal.recipe && <PossibleDuplicates recipe={proposal.recipe.id} />}
       <ul className="grid gap-3">
         {proposal.sections.map((section) => {
           const id = `${proposal.id}-${section}`
+          const label = t(`recipes.tidy.sections.${section}`)
+          const editable = isEditableSection(section) ? section : null
+          const text = editable ? draft[editable] : undefined
           return (
             <li
               key={section}
@@ -109,16 +137,64 @@ export function ProposalReview({
                     })
                   }
                 />
-                <label htmlFor={id} className="text-sm font-medium">
-                  {t(`recipes.tidy.sections.${section}`)}
+                <label htmlFor={id} className="flex-1 text-sm font-medium">
+                  {label}
                 </label>
+                {editable && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={busy !== null || !picked.has(section)}
+                    onClick={() =>
+                      text === undefined
+                        ? setDraft((now) => ({
+                            ...now,
+                            [editable]: editableText(proposal.after, editable),
+                          }))
+                        : resetEdit(editable)
+                    }
+                  >
+                    {t(
+                      text === undefined
+                        ? "recipes.review.editProposal"
+                        : "recipes.review.resetProposalEdit"
+                    )}
+                  </Button>
+                )}
               </div>
-              <SectionChange
-                section={section}
-                before={proposal.before}
-                after={proposal.after}
-                tidied={proposal.kind === "tidy"}
-              />
+              {editable && text !== undefined ? (
+                <BeforeAfter
+                  tidied={proposal.kind === "tidy"}
+                  before={
+                    <p className="text-sm whitespace-pre-wrap">
+                      {editableText(proposal.before, editable) ||
+                        t("recipes.review.notSet")}
+                    </p>
+                  }
+                  after={
+                    <Textarea
+                      aria-label={t("recipes.review.editProposalSection", {
+                        section: label,
+                      })}
+                      autoFocus
+                      disabled={busy !== null || !picked.has(section)}
+                      rows={5}
+                      value={text}
+                      onChange={(event) => {
+                        const value = event.target.value
+                        setDraft((now) => ({ ...now, [editable]: value }))
+                      }}
+                    />
+                  }
+                />
+              ) : (
+                <SectionChange
+                  section={section}
+                  before={proposal.before}
+                  after={proposal.after}
+                  tidied={proposal.kind === "tidy"}
+                />
+              )}
             </li>
           )
         })}
@@ -130,7 +206,7 @@ export function ProposalReview({
           onClick={() => void finish("dismiss")}
         >
           {busy === "dismiss" && <Spinner data-icon="inline-start" />}
-          {t("recipes.tidy.dismiss")}
+          {skipLabel ?? t("recipes.tidy.dismiss")}
         </Button>
         <Button
           disabled={busy !== null || picked.size === 0}
@@ -171,13 +247,12 @@ function SectionChange({
       )
     case "tags":
       return <TagChange before={before.tags ?? []} after={after.tags ?? []} />
-    case "description":
-      return (
-        <LineChanges
-          before={before.description ? [before.description] : []}
-          after={after.description ? [after.description] : []}
-        />
-      )
+    case "name":
+    case "description": {
+      const was = before[section]
+      const now = after[section]
+      return <LineChanges before={was ? [was] : []} after={now ? [now] : []} />
+    }
     case "details":
       return <DetailsChange before={before.details} after={after.details} />
     case "notes":
@@ -220,8 +295,11 @@ function NamedFoods({
 }: {
   lines: readonly { line: string; food: string | null }[]
 }) {
-  const { t } = useTranslation()
-  const named = lines.filter((line) => line.food)
+  const { t, i18n } = useTranslation()
+  const language = i18n.resolvedLanguage ?? i18n.language
+  const named = lines.filter((line): line is { line: string; food: string } =>
+    Boolean(line.food)
+  )
   if (named.length === 0) {
     return (
       <p className="text-sm text-muted-foreground">
@@ -231,12 +309,29 @@ function NamedFoods({
   }
   return (
     <ul className="grid gap-1 text-sm">
-      {named.map(({ line, food }) => (
-        <li key={line}>
-          {line} <span className="text-muted-foreground">→</span>{" "}
-          <span className="font-medium">{food}</span>
-        </li>
-      ))}
+      {named.map(({ line, food }) => {
+        const label = foodName(food, language)
+        return (
+          <li key={line}>
+            {line}{" "}
+            {language === "en" || label !== food ? (
+              <>
+                <span className="text-muted-foreground">→</span>{" "}
+                <span className="font-medium">{label}</span>
+              </>
+            ) : (
+              <details className="inline-block">
+                <summary className="cursor-pointer underline">
+                  {t("recipes.tidy.catalogFood")}
+                </summary>
+                <span className="font-medium" lang="en">
+                  {food}
+                </span>
+              </details>
+            )}
+          </li>
+        )
+      })}
     </ul>
   )
 }

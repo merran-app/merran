@@ -355,11 +355,18 @@ function Section({
   )
 }
 
-function RecipeLink({ recipe }: { recipe: { slug: string; name: string } }) {
+function RecipeLink({
+  recipe,
+  translateImport,
+}: {
+  recipe: { slug: string; name: string }
+  translateImport?: boolean
+}) {
   return (
     <Link
       to="/recipes/$slug"
       params={{ slug: recipe.slug }}
+      search={translateImport ? { translateImport: true } : {}}
       className="truncate font-medium hover:underline"
     >
       {recipe.name}
@@ -506,7 +513,7 @@ function CameIn({
                 className="size-10 shrink-0 rounded-lg object-cover"
               />
             )}
-            <RecipeLink recipe={recipe} />
+            <RecipeLink recipe={recipe} translateImport />
           </li>
         ))}
       </ul>

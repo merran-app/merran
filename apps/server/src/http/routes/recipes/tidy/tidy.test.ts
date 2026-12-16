@@ -478,6 +478,30 @@ describe("what a recipe can do without", () => {
 })
 
 describe("tidying many recipes", () => {
+  test("applies a manual correction only to a selected section", async () => {
+    const dish = await addRecipe({ ...RISOTTO, name: "Proposal edits example" })
+    const suggested = await tidyUp(dish.slug, ["steps", "ingredients"])
+    expect(suggested.status).toBe(200)
+    const { proposal } = await suggested.json()
+    const path = `/api/proposals/${proposal.id}/apply`
+    const steps = ["Soften the mushrooms, then add stock gradually."]
+    const rejected = await kyle.post(path, {
+      sections: ["ingredients"],
+      edits: { steps },
+    })
+    expect(rejected.status).toBe(400)
+    const applied = await kyle.post(path, {
+      sections: ["steps"],
+      edits: { steps },
+    })
+    expect(applied.status, await applied.clone().text()).toBe(200)
+    const saved = await applied.json()
+    expect(saved.proposal.after.steps).toEqual(steps)
+    expect(
+      saved.recipe.steps.map(({ text }: { text: string }) => text)
+    ).toEqual(steps)
+  })
+
   beforeAll(async () => {
     for (const name of ["Fish Pie", "Lamb Stew", "Leek Soup"]) {
       await addRecipe({ ...RISOTTO, name })
@@ -535,6 +559,51 @@ describe("tidying many recipes", () => {
     tidy = () => TIDIED
   })
 
+  test("only the chosen run's proposals progress one by one", async () => {
+    const first = await addRecipe({ ...RISOTTO, name: "First review" })
+    const second = await addRecipe({ ...RISOTTO, name: "Second review" })
+    const started = await kyle.post("/api/recipes/tidy", {
+      ids: [first.id, second.id],
+    })
+    expect(started.status).toBe(202)
+    const { id } = await started.json()
+    await jobs.drain()
+    const path = `/api/recipes/tidy/${id}/review`
+    const one = await (await kyle.get(path)).json()
+    expect(one.remaining).toBe(2)
+    expect(one.proposal.recipe.id).toBe(first.id)
+    expect(
+      (await kyle.post(`/api/proposals/${one.proposal.id}/dismiss`)).status
+    ).toBe(200)
+    const two = await (await kyle.get(path)).json()
+    expect(two.remaining).toBe(1)
+    expect(two.proposal.recipe.id).toBe(second.id)
+  })
+
+  test("an admin can opt into automatic application with versions", async () => {
+    const dish = await addRecipe({ ...RISOTTO, name: "Automatic review" })
+    const input = { ids: [dish.id], mode: "apply" }
+    expect((await sam.post("/api/recipes/tidy", input)).status).toBe(403)
+    const started = await kyle.post("/api/recipes/tidy", input)
+    expect(started.status).toBe(202)
+    const run = await started.json()
+    await jobs.drain()
+    const result = await kyle.get(`/api/recipes/tidy/${run.id}/review`)
+    expect(await result.json()).toMatchObject({
+      run: { mode: "apply", applied: 1, suggested: 0, failed: 0 },
+      proposal: null,
+    })
+    const changed = await recipe(dish.id)
+    expect(changed.steps.map(({ text }: { text: string }) => text)).toEqual(
+      TIDIED.steps
+    )
+    const versions = await kyle.get(`/api/recipes/${dish.id}/versions`)
+    expect(versions.status).toBe(200)
+    expect(await versions.json()).toEqual([
+      expect.objectContaining({ name: dish.name, source: "tidy" }),
+    ])
+  })
+
   test("stops after three in a row fail", async () => {
     tidy = () => "not json"
     const ids = await Promise.all(
@@ -547,8 +616,14 @@ describe("tidying many recipes", () => {
     const { runs } = await (await kyle.get("/api/recipes/tidy")).json()
     expect(runs[0]).toMatchObject({
       total: 4,
-      done: 2,
+      done: 3,
       failed: 3,
+      failedRecipes: expect.arrayContaining([
+        expect.objectContaining({
+          id: expect.any(String),
+          name: expect.any(String),
+        }),
+      ]),
       stopped: expect.stringContaining("couldn't be read"),
     })
     tidy = () => TIDIED
@@ -558,6 +633,7 @@ describe("tidying many recipes", () => {
 describe("tidying new recipes by themselves", () => {
   test("is off until the household turns it on", async () => {
     const before = (await review()).total
+    const previousRuns = await (await kyle.get("/api/recipes/tidy")).json()
     await kyle.post("/api/recipes/import/text", {
       text: "A can of tomatoes, heated.",
     })
@@ -581,9 +657,85 @@ describe("tidying new recipes by themselves", () => {
     ).json()
     expect(waiting.proposal).toMatchObject({ status: "pending" })
     // Not shown as a run of its own.
-    const { runs } = await (await kyle.get("/api/recipes/tidy")).json()
-    expect(
-      runs.filter((run: { library: boolean; total: number }) => run.total === 1)
-    ).toHaveLength(1)
+    const latestRuns = await (await kyle.get("/api/recipes/tidy")).json()
+    // The automatic tidy made a suggestion but didn't add a public run.
+    expect(latestRuns.runs).toEqual(previousRuns.runs)
   })
+})
+
+test("a library optimization applies changes, names failures and skips recipes needing no work", async () => {
+  const fixture = await createTestApp({
+    fetcher: fakeAiFetcher(),
+    ai: mockAiModels(undefined, [], undefined, (call) => {
+      const prompt = JSON.stringify(call.prompt)
+      if (prompt.includes("Broken answer")) return "not json"
+      const answer = prompt.includes("Needs tidying") ? TIDIED : NOTHING
+      return JSON.stringify(answer)
+    }),
+  })
+  try {
+    const owner = await setUpServer(fixture.app, fixture.setupCode)
+    expect(
+      (
+        await owner.post("/api/settings/server/ai/keys", {
+          provider: "anthropic",
+          key: GOOD_KEYS.anthropic,
+        })
+      ).status
+    ).toBe(201)
+    async function add(name: string) {
+      const res = await owner.post("/api/recipes", { ...RISOTTO, name })
+      expect(res.status).toBe(201)
+      return res.json()
+    }
+    const changed = await add("Needs tidying")
+    const failing = await add("Broken answer")
+    const unchanged = await add("Nothing to fix")
+    const starts = await Promise.all([
+      owner.post("/api/recipes/tidy", { mode: "apply" }),
+      owner.post("/api/recipes/tidy", { mode: "apply" }),
+    ])
+    for (const res of starts)
+      expect(res.status, await res.clone().text()).toBe(202)
+    const [run, duplicate] = await Promise.all(starts.map((res) => res.json()))
+    expect(duplicate.id).toBe(run.id)
+    await fixture.jobs.drain()
+    const summary = await (
+      await owner.get(`/api/recipes/tidy/${run.id}/review`)
+    ).json()
+    expect(summary).toMatchObject({
+      run: {
+        status: "done",
+        mode: "apply",
+        total: 3,
+        done: 3,
+        applied: 1,
+        fine: 1,
+        failed: 1,
+        failedRecipes: [{ id: failing.id, name: "Broken answer" }],
+      },
+      remaining: 0,
+    })
+    const { proposals } = await (await owner.get("/api/proposals")).json()
+    expect(proposals).toEqual([])
+    const [version] = await (
+      await owner.get(`/api/recipes/${changed.id}/versions`)
+    ).json()
+    expect(version).toMatchObject({ name: changed.name, source: "tidy" })
+    for (const recipe of [failing, unchanged]) {
+      expect(
+        await (await owner.get(`/api/recipes/${recipe.id}/versions`)).json()
+      ).toEqual([])
+    }
+    const edit = await owner.put(`/api/recipes/${changed.id}`, {
+      ...RISOTTO,
+      name: changed.name,
+      steps: ["Stir the mixture until it thickens."],
+    })
+    expect(edit.status).toBe(200)
+    const { untidied } = await (await owner.get("/api/recipes/tidy")).json()
+    expect(untidied).toBe(2)
+  } finally {
+    await fixture.close()
+  }
 })

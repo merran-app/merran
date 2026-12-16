@@ -2083,6 +2083,25 @@
       "line": "weggelassen",
       "lineFor": "für {{who}} weggelassen"
     },
+    "translate": {
+      "menu": "Übersetzen",
+      "suggested": "Übersetzungsvorschlag auf {{language}}.",
+      "importTitle": "Import abschließen",
+      "importHint": "Das Rezept ist gespeichert. Erkannte Sprache: {{from}}. Du kannst einen Übersetzungsvorschlag auf {{to}} erstellen lassen.",
+      "importSkip": "Zum Rezept",
+      "title": "{{name}} übersetzen",
+      "description": "Wähle die Zielsprache. Du kannst die Übersetzung vor dem Übernehmen prüfen.",
+      "language": "Zielsprache",
+      "working": "Wird übersetzt…",
+      "already": "Das Rezept verwendet bereits diese Sprache.",
+      "bulk": "Bulk übersetzen",
+      "bulkHint": "Merran übersetzt nur Rezepte, bei denen es eine andere Sprache erkennt. Je nach KI-Anbieter können Kosten anfallen.",
+      "bulkStarted": "Bulk-Übersetzung gestartet.",
+      "bulkBanner": "Bulk-Übersetzung: {{done}} von {{total}}.",
+      "bulkGoing": "Bulk-Übersetzung läuft: {{done}} von {{total}}…",
+      "bulkDone_one": "{{count}} Rezept auf Übersetzung geprüft.",
+      "bulkDone_other": "{{count}} Rezepte auf Übersetzung geprüft."
+    },
     "tidy": {
       "menu": "Rezept optimieren",
       "title": "{{name}} optimieren",
@@ -2106,6 +2125,7 @@
       "done": "Fertig",
       "again": "Erneut optimieren",
       "sections": {
+        "name": "Name",
         "ingredients": "Zutaten",
         "steps": "Zubereitungsschritte",
         "tags": "Schlagwörter",
@@ -2142,7 +2162,10 @@
       "noneHint": "Hier findest du Vorschläge aus der Rezeptoptimierung, aus Kochnotizen und aus verbundenen KI-Apps.",
       "waiting_one": "{{count}} Vorschlag zur Prüfung.",
       "waiting_other": "{{count}} Vorschläge zur Prüfung.",
-      "waitingHere": "Vorschläge zur Optimierung dieses Rezepts: {{summary}}",
+      "suggestion": "Vorschläge zur Optimierung dieses Rezepts.",
+      "suggestedSections": "Optimierungsvorschläge für {{sections}}.",
+      "ingredientMarking": "Kennzeichnung der Zutaten",
+      "catalogFood": "Katalogname anzeigen",
       "picked_one": "{{count}} Rezept wird optimiert. Die Vorschläge findest du unter „Vorschläge prüfen“.",
       "picked_other": "{{count}} Rezepte werden optimiert. Die Vorschläge findest du unter „Vorschläge prüfen“.",
       "runs": {
@@ -2172,11 +2195,30 @@
         "free": "Die Optimierung läuft über deine eigene KI-Adresse und kostet deshalb nichts.",
         "confirm": "Optimieren",
         "started_one": "{{count}} Rezept wird optimiert.",
-        "started_other": "{{count}} Rezepte werden optimiert."
+        "started_other": "{{count}} Rezepte werden optimiert.",
+        "bulkDescription": "Merran prüft Rezepte, die neu sind oder seit der letzten Optimierung geändert wurden."
       },
-      "noFood": "Noch nicht benannt."
+      "noFood": "Noch nicht benannt.",
+      "bulk": "Bulk optimieren",
+      "bulkMode": "Umgang mit Vorschlägen",
+      "reviewOneByOne": "Einzeln prüfen",
+      "applyAutomatically": "Automatisch übernehmen",
+      "startAutoApply": "Starten und automatisch übernehmen",
+      "autoApplyHint": "Merran übernimmt die Vorschläge für diesen Lauf direkt. Vor jeder Änderung wird eine Rezeptversion gespeichert.",
+      "reviewOneHint": "Prüfe ein Rezept nach dem anderen. Bearbeite die Vorschläge, übernimm ausgewählte Abschnitte oder überspringe das Rezept.",
+      "waitingForProposal": "Der nächste Vorschlag wird vorbereitet…",
+      "noMoreRunProposals": "Für diesen Lauf sind keine weiteren Vorschläge zur Prüfung offen.",
+      "retryRunReview": "Erneut versuchen",
+      "bulkTitle": "Werkzeuge für die Rezeptsammlung",
+      "skipRecipe": "Rezept überspringen",
+      "automaticSummary": "Geändert: {{applied}}. Übersprungen: {{skipped}}. Fehlgeschlagen: {{failed}}.",
+      "failedRecipes": "Fehlgeschlagene Rezepte",
+      "runFailed": "Dieser Lauf wurde vorzeitig beendet."
     },
     "review": {
+      "editProposal": "Vorschlag bearbeiten",
+      "resetProposalEdit": "KI-Vorschlag wiederherstellen",
+      "editProposalSection": "Vorschlag bearbeiten: {{section}}",
       "fromNote": "Aus einer Kochnotiz: „{{note}}“",
       "fromNoteLabel": "Aus einer Kochnotiz",
       "fromNoteHere": "Änderung aus einer Kochnotiz: {{summary}}",

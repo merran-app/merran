@@ -7,7 +7,6 @@ import { toast } from "sonner"
 
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -23,6 +22,7 @@ import { useCapability } from "@/features/capabilities/queries"
 import { api, ApiError, unwrap } from "@/lib/api/client"
 
 import { useRefreshRecipes } from "../queries"
+import { BulkRecipeModeField, type BulkRecipeMode } from "./bulk-recipe-mode"
 import {
   reviewCountQuery,
   runGoing,
@@ -49,11 +49,16 @@ export function ReviewBanner() {
       {going && <Spinner />}
       <span className="min-w-0 flex-1" aria-live="polite">
         {going
-          ? t("recipes.tidy.runs.banner", {
-              done: going.done,
-              total: going.total,
-              count: going.total,
-            })
+          ? t(
+              going.language
+                ? "recipes.translate.bulkBanner"
+                : "recipes.tidy.runs.banner",
+              {
+                done: going.done,
+                total: going.total,
+                count: going.total,
+              }
+            )
           : t("recipes.tidy.waiting", { count: waiting.data ?? 0 })}
       </span>
       <Button
@@ -78,11 +83,18 @@ function useRefreshWhenDone(going: TidyRun | undefined) {
 }
 
 /** A run: how far it's got, or what it found, and a way to stop it. */
-export function TidyRunCard({ run }: { run: TidyRun }) {
+export function TidyRunCard({
+  run,
+  onReview,
+}: {
+  run: TidyRun
+  onReview?: (runId: string) => void
+}) {
   const { t } = useTranslation()
   const refreshReview = useRefreshReview()
   const [stopping, setStopping] = React.useState(false)
   const going = run.status === "queued" || run.status === "running"
+  const automatic = run.mode === "apply"
   useRefreshWhenDone(going ? run : undefined)
 
   async function stop() {
@@ -108,11 +120,16 @@ export function TidyRunCard({ run }: { run: TidyRun }) {
         <>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span aria-live="polite">
-              {t("recipes.tidy.runs.going", {
-                done: run.done,
-                total: run.total,
-                count: run.total,
-              })}
+              {t(
+                run.language
+                  ? "recipes.translate.bulkGoing"
+                  : "recipes.tidy.runs.going",
+                {
+                  done: run.done,
+                  total: run.total,
+                  count: run.total,
+                }
+              )}
             </span>
             <Button
               variant="outline"
@@ -129,11 +146,24 @@ export function TidyRunCard({ run }: { run: TidyRun }) {
       ) : (
         <p>
           {[
-            t("recipes.tidy.runs.done", { count: run.done }),
+            t(
+              run.language
+                ? "recipes.translate.bulkDone"
+                : "recipes.tidy.runs.done",
+              { count: run.done }
+            ),
             run.suggested > 0 &&
               t("recipes.tidy.runs.suggested", { count: run.suggested }),
-            run.fine > 0 && t("recipes.tidy.runs.fine", { count: run.fine }),
-            run.failed > 0 &&
+            automatic
+              ? t("recipes.tidy.automaticSummary", {
+                  applied: run.applied,
+                  skipped: run.fine,
+                  failed: run.failed,
+                })
+              : run.fine > 0 &&
+                t("recipes.tidy.runs.fine", { count: run.fine }),
+            !automatic &&
+              run.failed > 0 &&
               t("recipes.tidy.runs.failed", { count: run.failed }),
           ]
             .filter(Boolean)
@@ -148,7 +178,34 @@ export function TidyRunCard({ run }: { run: TidyRun }) {
               {t("recipes.tidy.runs.cancelled")}
             </span>
           )}
+          {run.status === "failed" && !run.stopped && (
+            <span className="mt-1 block text-muted-foreground">
+              {t("recipes.tidy.runFailed")}
+            </span>
+          )}
         </p>
+      )}
+      {run.failedRecipes.length > 0 && (
+        <details>
+          <summary className="cursor-pointer font-medium">
+            {t("recipes.tidy.failedRecipes")}
+          </summary>
+          <ul className="mt-2 list-disc ps-5">
+            {run.failedRecipes.map(({ id, name }) => (
+              <li key={id}>{name}</li>
+            ))}
+          </ul>
+        </details>
+      )}
+      {onReview && !automatic && (going || run.suggested > 0) && (
+        <Button
+          variant="outline"
+          size="sm"
+          className="justify-self-start"
+          onClick={() => onReview(run.id)}
+        >
+          {t("recipes.tidy.reviewOneByOne")}
+        </Button>
       )}
     </div>
   )
@@ -158,13 +215,22 @@ export function TidyRunCard({ run }: { run: TidyRun }) {
  * Tidy up every recipe not tidied yet, for a household admin: what it'll
  * cost, roughly, then a run in the background.
  */
-export function TidyLibraryButton({ untidied }: { untidied: number }) {
+export function TidyLibraryButton({
+  untidied,
+  label,
+  onReview,
+}: {
+  untidied: number
+  label?: string
+  onReview?: (runId: string) => void
+}) {
   const { t, i18n } = useTranslation()
   const refreshReview = useRefreshReview()
   const refreshRecipes = useRefreshRecipes()
   const { data: ai } = useQuery(householdAiQuery)
   const [open, setOpen] = React.useState(false)
   const [busy, setBusy] = React.useState(false)
+  const [mode, setMode] = React.useState<BulkRecipeMode>("review")
 
   // About what a recipe costs, from the model that tidies.
   const tidy = ai?.status.tasks.tidy
@@ -180,9 +246,12 @@ export function TidyLibraryButton({ untidied }: { untidied: number }) {
   async function start() {
     setBusy(true)
     try {
-      await unwrap(api.POST("/api/recipes/tidy", { body: {} }))
+      const run = await unwrap(
+        api.POST("/api/recipes/tidy", { body: onReview ? { mode } : {} })
+      )
       await Promise.all([refreshReview(), refreshRecipes()])
       setOpen(false)
+      if (run.mode === "review") onReview?.(run.id)
       toast.success(t("recipes.tidy.library.started", { count: untidied }))
     } catch (err) {
       if (!(err instanceof ApiError)) throw err
@@ -194,10 +263,21 @@ export function TidyLibraryButton({ untidied }: { untidied: number }) {
 
   return (
     <>
-      <Button variant="outline" onClick={() => setOpen(true)}>
-        {t("recipes.tidy.library.button", { count: untidied })}
+      <Button
+        variant="outline"
+        onClick={() => {
+          setMode("review")
+          setOpen(true)
+        }}
+      >
+        {label ?? t("recipes.tidy.library.button", { count: untidied })}
       </Button>
-      <AlertDialog open={open} onOpenChange={setOpen}>
+      <AlertDialog
+        open={open}
+        onOpenChange={(next) => {
+          if (!busy) setOpen(next)
+        }}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
@@ -205,7 +285,11 @@ export function TidyLibraryButton({ untidied }: { untidied: number }) {
             </AlertDialogTitle>
             <AlertDialogDescription>
               {[
-                t("recipes.tidy.library.description"),
+                t(
+                  onReview
+                    ? "recipes.tidy.library.bulkDescription"
+                    : "recipes.tidy.library.description"
+                ),
                 each !== null &&
                   (each === 0
                     ? t("recipes.tidy.library.free")
@@ -218,14 +302,25 @@ export function TidyLibraryButton({ untidied }: { untidied: number }) {
                 .join(" ")}
             </AlertDialogDescription>
           </AlertDialogHeader>
+          {onReview && (
+            <BulkRecipeModeField
+              mode={mode}
+              onChange={setMode}
+              disabled={busy}
+            />
+          )}
           <AlertDialogFooter>
             <AlertDialogCancel disabled={busy}>
               {t("common.cancel")}
             </AlertDialogCancel>
-            <AlertDialogAction onClick={() => void start()} disabled={busy}>
+            <Button onClick={() => void start()} disabled={busy}>
               {busy && <Spinner />}
-              {t("recipes.tidy.library.confirm")}
-            </AlertDialogAction>
+              {t(
+                mode === "apply"
+                  ? "recipes.tidy.startAutoApply"
+                  : "recipes.tidy.library.confirm"
+              )}
+            </Button>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
