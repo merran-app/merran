@@ -9,6 +9,7 @@ export type ImportDetail = Schemas["ImportDetail"]
 /** Where each list on an import's page starts, a hundred at a time. */
 export type ImportPages = {
   cameIn?: number
+  cameInWithoutPhoto?: number
   alreadyHere?: number
   didntComeIn?: number
 }

@@ -63,6 +63,7 @@ import {
 } from "@/features/recipes/queries"
 import { RatingInput } from "@/features/recipes/rating-stars"
 import { RecipePhoto, usePhotoActions } from "@/features/recipes/recipe-photo"
+import { ImportedRecipePhoto } from "@/features/recipes/imported-recipe-photo"
 import { StepList } from "@/features/recipes/step-list"
 import { TastesNote } from "@/features/recipes/tastes-note"
 import { mergeLeftOut, useRecipeTastes } from "@/features/recipes/use-tastes"
@@ -98,6 +99,7 @@ type RecipePageSearch = {
   planView?: PlanView
   /** A recipe it goes with, shown with it. */
   with?: string
+  addPhoto?: boolean
 }
 
 export const Route = createFileRoute("/_app/recipes/$slug/")({
@@ -112,6 +114,7 @@ export const Route = createFileRoute("/_app/recipes/$slug/")({
       ? { planWeek: search.planWeek }
       : {}),
     ...(isPlanView(search.planView) ? { planView: search.planView } : {}),
+    ...(search.addPhoto === true ? { addPhoto: true } : {}),
   }),
   loaderDeps: ({ search }) => ({ meal: search.meal }),
   loader: ({ context, params, deps }) => {
@@ -170,6 +173,7 @@ function RecipeView({
     meal: fromMeal,
     planWeek,
     planView,
+    addPhoto,
   } = Route.useSearch()
   const backLink = planWeek
     ? ({ to: "/plan", search: { week: planWeek, view: planView } } as const)
@@ -693,6 +697,17 @@ function RecipeView({
         onOpenChange={setShowDiets}
       />
       <TidyDialog recipe={recipe} open={tidying} onOpenChange={setTidying} />
+      {addPhoto && !recipe.photo && (
+        <ImportedRecipePhoto
+          recipeId={recipe.id}
+          onClose={() =>
+            void setSearch({
+              search: (current) => ({ ...current, addPhoto: undefined }),
+              replace: true,
+            })
+          }
+        />
+      )}
       <SwapDialog
         mealId={planned?.id}
         recipe={recipe}

@@ -22,6 +22,7 @@ export const IMPORT_PAGE_SIZE = 100
 /** Where each list on an import's page starts. */
 export type ImportPages = {
   cameIn?: number
+  cameInWithoutPhoto?: number
   alreadyHere?: number
   didntComeIn?: number
 }
@@ -130,11 +131,18 @@ async function pageOf(
   em: EntityManager,
   importId: string,
   state: ImportItemState,
-  offset = 0
+  offset = 0,
+  withoutPhoto = false
 ) {
   const rows = await em.find(
     ImportItem,
-    { import: importId, state },
+    {
+      import: importId,
+      state,
+      ...(withoutPhoto && {
+        recipe: { id: { $ne: null }, image: null, deletedAt: null },
+      }),
+    },
     {
       ...WITH_DELETED_RECIPES,
       orderBy: { position: "asc" },
@@ -152,8 +160,19 @@ async function pageOf(
  * What came in, each recipe saying whether it's been changed, planned or
  * cooked since, or is in Recently deleted: what Undo asks about.
  */
-async function cameIn(em: EntityManager, record: Import, offset?: number) {
-  const { rows, more } = await pageOf(em, record.id, "added", offset)
+async function cameIn(
+  em: EntityManager,
+  record: Import,
+  offset?: number,
+  withoutPhoto = false
+) {
+  const { rows, more } = await pageOf(
+    em,
+    record.id,
+    "added",
+    offset,
+    withoutPhoto
+  )
   const ids = rows.flatMap((row) => (row.recipe ? [row.recipe.id] : []))
   const recipes = await recipesById(em, ids)
   const since = record.createdAt
@@ -285,6 +304,14 @@ export async function describeImport(
     ...importSummary(record),
     items: await linkItems(em, record),
     cameIn: await cameIn(em, record, pages.cameIn),
+    ...(pages.cameInWithoutPhoto !== undefined && {
+      cameInWithoutPhoto: await cameIn(
+        em,
+        record,
+        pages.cameInWithoutPhoto,
+        true
+      ),
+    }),
     alreadyHere: await alreadyHere(em, record, pages.alreadyHere),
     didntComeIn: await didntComeIn(em, record, pages.didntComeIn),
   }

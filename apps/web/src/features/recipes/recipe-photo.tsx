@@ -11,11 +11,9 @@ import { api, ApiError, unwrap } from "@/lib/api/client"
 import { cn } from "@/lib/utils"
 
 import { useAiPhotos } from "./ai-photos"
+import { RECIPE_PHOTO_ACCEPT, uploadRecipePhoto } from "./photo-upload"
 import { recipeQuery, useRefreshRecipes, type Recipe } from "./queries"
 import { markWorking } from "./working"
-
-/** Photos people can pick: what browsers show and Merran can read. */
-const ACCEPT = "image/jpeg,image/png,image/webp,image/gif,image/avif"
 
 /**
  * Adding, changing and taking away a recipe's photo. `choose` opens the
@@ -60,16 +58,7 @@ export function usePhotoActions(recipe: Recipe) {
 
   const upload = (file: File) =>
     run(
-      () =>
-        unwrap(
-          api.PUT("/api/recipes/{recipe}/photo", {
-            params: { path: { recipe: recipe.id } },
-            // The photo itself is the body, not JSON.
-            body: file as unknown as string,
-            bodySerializer: (body) => body as unknown as BodyInit,
-            headers: { "content-type": file.type || "image/jpeg" },
-          })
-        ),
+      () => uploadRecipePhoto(recipe.id, file),
       recipe.photo ? t("recipes.photo.changed") : t("recipes.photo.added")
     )
 
@@ -104,7 +93,7 @@ export function usePhotoActions(recipe: Recipe) {
     <input
       ref={picker}
       type="file"
-      accept={ACCEPT}
+      accept={RECIPE_PHOTO_ACCEPT}
       className="hidden"
       aria-hidden
       tabIndex={-1}
