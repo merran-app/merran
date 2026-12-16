@@ -1,3 +1,4 @@
+import { foodName } from "@merran/shared"
 import * as React from "react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
@@ -19,6 +20,7 @@ import {
 } from "./queries"
 
 import { LineChanges } from "./line-changes"
+import { useProposalSummary } from "./proposal-summary"
 
 type Mark = "needed" | "swappable" | "optional"
 const MARKS: Mark[] = ["needed", "swappable", "optional"]
@@ -39,6 +41,7 @@ export function ProposalReview({
   className?: string
 }) {
   const { t } = useTranslation()
+  const proposalSummary = useProposalSummary()
   const refreshReview = useRefreshReview()
   const refreshRecipes = useRefreshRecipes()
   const [picked, setPicked] = React.useState<Set<ProposalSection>>(
@@ -85,7 +88,9 @@ export function ProposalReview({
           {t("recipes.review.fromNote", { note: proposal.note })}
         </blockquote>
       )}
-      <p className="text-sm text-muted-foreground">{proposal.summary}</p>
+      <p className="text-sm text-muted-foreground">
+        {proposalSummary(proposal)}
+      </p>
       {proposal.recipe && <PossibleDuplicates recipe={proposal.recipe.id} />}
       <ul className="grid gap-3">
         {proposal.sections.map((section) => {
@@ -171,13 +176,12 @@ function SectionChange({
       )
     case "tags":
       return <TagChange before={before.tags ?? []} after={after.tags ?? []} />
-    case "description":
-      return (
-        <LineChanges
-          before={before.description ? [before.description] : []}
-          after={after.description ? [after.description] : []}
-        />
-      )
+    case "name":
+    case "description": {
+      const was = before[section]
+      const now = after[section]
+      return <LineChanges before={was ? [was] : []} after={now ? [now] : []} />
+    }
     case "details":
       return <DetailsChange before={before.details} after={after.details} />
     case "notes":
@@ -220,8 +224,11 @@ function NamedFoods({
 }: {
   lines: readonly { line: string; food: string | null }[]
 }) {
-  const { t } = useTranslation()
-  const named = lines.filter((line) => line.food)
+  const { t, i18n } = useTranslation()
+  const language = i18n.resolvedLanguage ?? i18n.language
+  const named = lines.filter((line): line is { line: string; food: string } =>
+    Boolean(line.food)
+  )
   if (named.length === 0) {
     return (
       <p className="text-sm text-muted-foreground">
@@ -231,12 +238,29 @@ function NamedFoods({
   }
   return (
     <ul className="grid gap-1 text-sm">
-      {named.map(({ line, food }) => (
-        <li key={line}>
-          {line} <span className="text-muted-foreground">→</span>{" "}
-          <span className="font-medium">{food}</span>
-        </li>
-      ))}
+      {named.map(({ line, food }) => {
+        const label = foodName(food, language)
+        return (
+          <li key={line}>
+            {line}{" "}
+            {language === "en" || label !== food ? (
+              <>
+                <span className="text-muted-foreground">→</span>{" "}
+                <span className="font-medium">{label}</span>
+              </>
+            ) : (
+              <details className="inline-block">
+                <summary className="cursor-pointer underline">
+                  {t("recipes.tidy.catalogFood")}
+                </summary>
+                <span className="font-medium" lang="en">
+                  {food}
+                </span>
+              </details>
+            )}
+          </li>
+        )
+      })}
     </ul>
   )
 }

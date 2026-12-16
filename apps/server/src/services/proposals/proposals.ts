@@ -41,6 +41,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 /** What each section is called, in an error. */
 const NAMES: Record<ProposalSection, string> = {
+  name: "name",
   ingredients: "ingredients",
   steps: "steps",
   tags: "tags",
@@ -341,6 +342,7 @@ async function applySections(
   const { before, after } = proposal
 
   const current: Record<ProposalSection, unknown> = {
+    name: now.input.name,
     ingredients: now.input.ingredients,
     steps: now.input.steps,
     tags: now.input.tags,
@@ -362,6 +364,7 @@ async function applySections(
   }
 
   const input = { ...now.input }
+  if (chosen.includes("name")) input.name = after.name!
   if (chosen.includes("ingredients")) input.ingredients = after.ingredients!
   if (chosen.includes("steps")) input.steps = after.steps!
   if (chosen.includes("tags")) input.tags = after.tags!
@@ -390,6 +393,9 @@ async function applySections(
     source: proposal.kind === "tidy" ? "tidy" : "edit",
     marks,
     foods,
+    translatedIngredients:
+      proposal.payload?.recipeTranslation === true &&
+      chosen.includes("ingredients"),
   })
 }
 

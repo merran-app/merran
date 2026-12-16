@@ -2085,6 +2085,18 @@
       "line": "left out",
       "lineFor": "left out for {{who}}"
     },
+    "translate": {
+      "menu": "Translate",
+      "suggested": "Suggested translation into {{language}}.",
+      "importTitle": "Finish importing",
+      "importHint": "Your recipe is saved. Its detected language is {{from}}. You can ask for a translation into {{to}}.",
+      "importSkip": "Continue to recipe",
+      "title": "Translate {{name}}",
+      "description": "Choose a target language. You can review the translation before applying it.",
+      "language": "Target language",
+      "working": "Translating…",
+      "already": "The recipe already uses that language."
+    },
     "tidy": {
       "menu": "Tidy up",
       "title": "Tidy up {{name}}",
@@ -2108,6 +2120,7 @@
       "done": "Done",
       "again": "Tidy it up again",
       "sections": {
+        "name": "Name",
         "ingredients": "Ingredients",
         "steps": "Steps",
         "tags": "Tags",
@@ -2144,7 +2157,10 @@
       "noneHint": "Suggestions from recipe tidy-up, cooking notes and connected AI apps wait here.",
       "waiting_one": "{{count}} suggestion to review.",
       "waiting_other": "{{count}} suggestions to review.",
-      "waitingHere": "Tidy up has suggestions for this recipe: {{summary}}",
+      "suggestion": "Tidy up has suggestions for this recipe.",
+      "suggestedSections": "Suggested recipe improvements for {{sections}}.",
+      "ingredientMarking": "ingredient marking",
+      "catalogFood": "Show catalog name",
       "picked_one": "Tidying {{count}} recipe. Its suggestions will be in Review.",
       "picked_other": "Tidying {{count}} recipes. Their suggestions will be in Review.",
       "runs": {

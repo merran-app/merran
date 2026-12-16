@@ -24,10 +24,10 @@ export const TIDY_SECTIONS = [
 export type TidySection = (typeof TIDY_SECTIONS)[number]
 
 /**
- * What any suggestion can change: tidy up's sections, and the notes, which
- * a cooking note can add to.
+ * What a suggestion can change, including the recipe name in a translation
+ * and notes from cooking.
  */
-export const PROPOSAL_SECTIONS = [...TIDY_SECTIONS, "notes"] as const
+export const PROPOSAL_SECTIONS = ["name", ...TIDY_SECTIONS, "notes"] as const
 export type ProposalSection = (typeof PROPOSAL_SECTIONS)[number]
 
 /** A suggestion's state: waiting in Review, applied, or dismissed. */
@@ -57,6 +57,7 @@ export type FoodLine = { line: string; food: string | null }
  * a section).
  */
 export type TidyValues = {
+  name?: string
   ingredients?: string[]
   steps?: string[]
   tags?: string[]

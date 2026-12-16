@@ -11822,6 +11822,7 @@
       "ProposalSection": {
         "type": "string",
         "enum": [
+          "name",
           "ingredients",
           "steps",
           "tags",
@@ -11831,11 +11832,14 @@
           "foods",
           "notes"
         ],
-        "description": "A part of a recipe a suggestion can change: tidy up's sections, and the notes, which a cooking note can add to."
+        "description": "A part of a recipe a suggestion can change, including its name for a translation and its notes."
       },
       "TidyValues": {
         "type": "object",
         "properties": {
+          "name": {
+            "type": "string"
+          },
           "ingredients": {
             "type": "array",
             "items": {
@@ -36848,6 +36852,138 @@
           },
           "503": {
             "description": "The AI provider failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/recipes/{recipe}/translate": {
+      "post": {
+        "operationId": "translateRecipe",
+        "tags": [
+          "Review"
+        ],
+        "summary": "Propose a recipe translation",
+        "description": "Translate the recipe's text into the chosen language using the household's model for tidying. The translation is a proposal and the recipe changes only when the person applies it. With an API key, it needs the `recipes: write` permission.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          },
+          {
+            "oauth": []
+          }
+        ],
+        "x-merran-permission": "recipes:write",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "The recipe's id, or its slug.",
+              "example": "lemon-chicken"
+            },
+            "required": true,
+            "description": "The recipe's id, or its slug.",
+            "name": "recipe",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "language": {
+                    "type": "string",
+                    "enum": [
+                      "en",
+                      "de"
+                    ]
+                  }
+                },
+                "required": [
+                  "language"
+                ],
+                "example": {
+                  "language": "de"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The translation, or null if nothing changed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeProposal"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such recipe.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The model can't translate it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "This month's AI limit is reached, or the AI is busy.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The AI provider failed or returned an incomplete translation.",
             "content": {
               "application/json": {
                 "schema": {

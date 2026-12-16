@@ -110,6 +110,10 @@ Right-click a recipe card, or press and hold it on a phone, for **Open in a new 
 
 Optional **Tidy up** uses AI and asks you to review suggested changes. In alpha.5, **Tidy up** and a recipe’s **Review** button open a bottom drawer on mobile with a fixed heading and **Close** button; larger screens keep the dialog. Treat imported or inferred diet labels, nutrition, and costs as information to check: they depend on recognizable ingredients and available data, and are not guaranteed for every recipe.
 
+**Tidy up** keeps the recipe's language. If you want another language, choose **Translate** in the recipe menu or in **Tidy up**, then choose English or German. Review the before and after text and select the sections you want to apply.
+
+After an import, **Finish importing** offers translation when Merran detects that the recipe is written in a different language from the app. Choose **Continue to recipe** to go straight to the saved recipe.
+
 ## Scale servings and change units
 
 1. Open the recipe's ingredient list.

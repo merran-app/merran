@@ -13,9 +13,11 @@ import {
   Tick02Icon,
   Calendar03Icon,
   Time04Icon,
+  TranslateIcon,
 } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
-import { isDay, pairRecipes } from "@merran/shared"
+import { DEFAULT_LOCALE, isDay, isLocale, pairRecipes } from "@merran/shared"
+import { recipeLanguage } from "@merran/shared/recipe-language"
 import {
   useQuery,
   useQueryClient,
@@ -75,6 +77,8 @@ import {
   withSwaps,
 } from "@/features/recipes/swaps/this-time"
 import { TidyDialog } from "@/features/recipes/tidy/tidy-dialog"
+import { ImportTranslationPrompt } from "@/features/recipes/tidy/import-translation-prompt"
+import { TranslateDialog } from "@/features/recipes/tidy/translate-dialog"
 import { RecipeSuggestions } from "@/features/recipes/tidy/recipe-suggestions"
 import { VersionsDialog } from "@/features/recipes/versions-dialog"
 import { useCapability } from "@/features/capabilities/queries"
@@ -98,6 +102,7 @@ type RecipePageSearch = {
   planView?: PlanView
   /** A recipe it goes with, shown with it. */
   with?: string
+  translateImport?: boolean
 }
 
 export const Route = createFileRoute("/_app/recipes/$slug/")({
@@ -112,6 +117,7 @@ export const Route = createFileRoute("/_app/recipes/$slug/")({
       ? { planWeek: search.planWeek }
       : {}),
     ...(isPlanView(search.planView) ? { planView: search.planView } : {}),
+    ...(search.translateImport === true ? { translateImport: true } : {}),
   }),
   loaderDeps: ({ search }) => ({ meal: search.meal }),
   loader: ({ context, params, deps }) => {
@@ -170,6 +176,7 @@ function RecipeView({
     meal: fromMeal,
     planWeek,
     planView,
+    translateImport,
   } = Route.useSearch()
   const backLink = planWeek
     ? ({ to: "/plan", search: { week: planWeek, view: planView } } as const)
@@ -222,7 +229,29 @@ function RecipeView({
   const [showVersions, setShowVersions] = React.useState(false)
   const [showDiets, setShowDiets] = React.useState(false)
   const [tidying, setTidying] = React.useState(false)
+  const [translating, setTranslating] = React.useState(false)
   const aiOn = useCapability("ai")
+  const target = isLocale(i18n.resolvedLanguage)
+    ? i18n.resolvedLanguage
+    : DEFAULT_LOCALE
+  const detected =
+    translateImport && aiOn
+      ? recipeLanguage({
+          description: recipe.description,
+          steps: recipe.steps.map(({ text }) => text),
+        })
+      : null
+  const offerImportTranslation =
+    detected && detected !== new Intl.Locale(target).language
+  const languageNames = offerImportTranslation
+    ? new Intl.DisplayNames(target, { type: "language" })
+    : null
+  function closeImportTranslation() {
+    void setSearch({
+      search: (current) => ({ ...current, translateImport: undefined }),
+      replace: true,
+    })
+  }
   // The assistant knows this is the recipe on screen.
   useAssistantPage({ recipe: { id: recipe.id, name: recipe.name } })
   const photo = usePhotoActions(recipe)
@@ -545,6 +574,16 @@ function RecipeView({
                     {t("recipes.tidy.menu")}
                   </DropdownMenuItem>
                 )}
+                {aiOn && (
+                  <DropdownMenuItem onClick={() => setTranslating(true)}>
+                    <HugeiconsIcon
+                      icon={TranslateIcon}
+                      strokeWidth={2}
+                      aria-hidden="true"
+                    />
+                    {t("recipes.translate.menu")}
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem onClick={() => setShowVersions(true)}>
                   <HugeiconsIcon icon={Time04Icon} strokeWidth={2} />
                   {t("recipes.versions.title")}
@@ -692,7 +731,32 @@ function RecipeView({
         open={showDiets}
         onOpenChange={setShowDiets}
       />
-      <TidyDialog recipe={recipe} open={tidying} onOpenChange={setTidying} />
+      <TidyDialog
+        recipe={recipe}
+        open={tidying}
+        onOpenChange={setTidying}
+        onTranslate={() => {
+          setTidying(false)
+          setTranslating(true)
+        }}
+      />
+      {translating && (
+        <TranslateDialog
+          recipe={recipe}
+          onClose={() => setTranslating(false)}
+        />
+      )}
+      {offerImportTranslation && languageNames && (
+        <ImportTranslationPrompt
+          from={languageNames.of(detected) ?? detected}
+          to={languageNames.of(target) ?? target}
+          onClose={closeImportTranslation}
+          onTranslate={() => {
+            closeImportTranslation()
+            setTranslating(true)
+          }}
+        />
+      )}
       <SwapDialog
         mealId={planned?.id}
         recipe={recipe}

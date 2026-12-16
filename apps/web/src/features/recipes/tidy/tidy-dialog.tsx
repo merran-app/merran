@@ -1,3 +1,5 @@
+import { TranslateIcon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import * as React from "react"
 import { useTranslation } from "react-i18next"
@@ -38,10 +40,12 @@ export function TidyDialog({
   recipe,
   open,
   onOpenChange,
+  onTranslate,
 }: {
   recipe: { id: string; name: string }
   open: boolean
   onOpenChange: (open: boolean) => void
+  onTranslate: () => void
 }) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
@@ -101,6 +105,22 @@ export function TidyDialog({
           : t("recipes.tidy.description")
       }
     >
+      <div className="flex flex-wrap gap-2">
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={busy}
+          onClick={onTranslate}
+        >
+          <HugeiconsIcon
+            icon={TranslateIcon}
+            strokeWidth={2}
+            data-icon="inline-start"
+            aria-hidden="true"
+          />
+          {t("recipes.translate.menu")}
+        </Button>
+      </div>
       {waiting.isPending ? (
         <div className="flex justify-center py-8">
           <Spinner />

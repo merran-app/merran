@@ -19,7 +19,7 @@ export const ProposalSectionSchema = z
   .enum(PROPOSAL_SECTIONS)
   .openapi("ProposalSection", {
     description:
-      "A part of a recipe a suggestion can change: tidy up's sections, and the notes, which a cooking note can add to.",
+      "A part of a recipe a suggestion can change, including its name for a translation and its notes.",
   })
 
 const MarkedLineSchema = z
@@ -41,6 +41,7 @@ const FoodLineSchema = z
 
 const TidyValuesSchema = z
   .object({
+    name: z.string().optional(),
     ingredients: z.array(z.string()).optional(),
     steps: z.array(z.string()).optional(),
     tags: z.array(z.string()).optional(),

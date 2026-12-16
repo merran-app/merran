@@ -3842,6 +3842,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/recipes/{recipe}/translate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Propose a recipe translation
+         * @description Translate the recipe's text into the chosen language using the household's model for tidying. The translation is a proposal and the recipe changes only when the person applies it. With an API key, it needs the `recipes: write` permission.
+         */
+        post: operations["translateRecipe"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/recipes/{recipe}/versions": {
         parameters: {
             query?: never;
@@ -15149,12 +15169,13 @@ export interface components {
             resolvedAt: string | null;
         };
         /**
-         * @description A part of a recipe a suggestion can change: tidy up's sections, and the notes, which a cooking note can add to.
+         * @description A part of a recipe a suggestion can change, including its name for a translation and its notes.
          * @enum {string}
          */
-        ProposalSection: "ingredients" | "steps" | "tags" | "description" | "details" | "marks" | "foods" | "notes";
+        ProposalSection: "name" | "ingredients" | "steps" | "tags" | "description" | "details" | "marks" | "foods" | "notes";
         /** @description A recipe's sections, only the ones a suggestion changes. Ingredients and steps are editor lines. */
         TidyValues: {
+            name?: string;
             ingredients?: string[];
             steps?: string[];
             tags?: string[];
@@ -30971,6 +30992,90 @@ export interface operations {
                 };
             };
             /** @description The AI provider failed. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    translateRecipe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The recipe's id, or its slug. */
+                recipe: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    language: "en" | "de";
+                };
+            };
+        };
+        responses: {
+            /** @description The translation, or null if nothing changed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeProposal"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such recipe. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The model can't translate it. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description This month's AI limit is reached, or the AI is busy. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The AI provider failed or returned an incomplete translation. */
             503: {
                 headers: {
                     [name: string]: unknown;
