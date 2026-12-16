@@ -46,6 +46,49 @@ const ChatView = React.lazy(() =>
   import("./chat-view").then((module) => ({ default: module.ChatView }))
 )
 
+/** Fit the phone drawer to the visible area when the keyboard opens. */
+function fitToVisualViewport(drawer: HTMLDivElement | null) {
+  const viewport = window.visualViewport
+  if (!drawer || !viewport) return
+
+  const update = () => {
+    if (viewport.scale !== 1) return
+    // Measure against the old drawer height so reopening the keyboard
+    // keeps the latest reply in view for someone already at the bottom.
+    const transcript = drawer.querySelector<HTMLDivElement>(
+      '[data-slot="assistant-transcript"]'
+    )
+    const atLatest =
+      transcript &&
+      transcript.scrollHeight -
+        transcript.clientHeight -
+        transcript.scrollTop <=
+        1
+    // The fixed drawer is anchored to the layout viewport, which iOS leaves
+    // behind the keyboard even when the visible area shrinks or shifts.
+    const bottom = window.innerHeight - viewport.offsetTop - viewport.height
+    drawer.style.setProperty(
+      "--assistant-viewport-height",
+      `${viewport.height}px`
+    )
+    drawer.style.setProperty(
+      "--assistant-viewport-bottom",
+      `${Math.max(0, bottom)}px`
+    )
+    if (atLatest) transcript.scrollTop = transcript.scrollHeight
+  }
+
+  update()
+  viewport.addEventListener("resize", update)
+  viewport.addEventListener("scroll", update)
+  window.addEventListener("resize", update)
+  return () => {
+    viewport.removeEventListener("resize", update)
+    viewport.removeEventListener("scroll", update)
+    window.removeEventListener("resize", update)
+  }
+}
+
 /** Opens the assistant, from the top bar. Shown once there's AI. */
 export function AssistantButton() {
   const { t } = useTranslation()
@@ -105,7 +148,7 @@ export function AssistantPanel() {
       {/* A tablet's side panel stays clear of the status bar. */}
       <div
         className={cn(
-          "flex items-center gap-1 border-b px-3 pb-2",
+          "flex shrink-0 items-center gap-1 border-b px-3 pb-2",
           phone ? "pt-1" : "pt-[calc(env(safe-area-inset-top)+0.5rem)]"
         )}
       >
@@ -196,7 +239,12 @@ export function AssistantPanel() {
   if (phone) {
     return (
       <Drawer open={open} onOpenChange={setOpen}>
-        <DrawerContent className="h-[88svh]">{body}</DrawerContent>
+        <DrawerContent
+          ref={fitToVisualViewport}
+          className="mb-(--assistant-viewport-bottom) h-[min(88svh,var(--assistant-viewport-height,88svh))]"
+        >
+          {body}
+        </DrawerContent>
       </Drawer>
     )
   }
