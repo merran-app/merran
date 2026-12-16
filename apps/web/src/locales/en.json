@@ -2179,6 +2179,9 @@
       "noFood": "Not named yet."
     },
     "review": {
+      "editProposal": "Edit suggestion",
+      "resetProposalEdit": "Restore AI suggestion",
+      "editProposalSection": "Edit suggestion: {{section}}",
       "fromNote": "From a cooking note: “{{note}}”",
       "fromNoteLabel": "From a cooking note",
       "fromNoteHere": "A change from a cooking note: {{summary}}",

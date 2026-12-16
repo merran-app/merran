@@ -12640,6 +12640,9 @@
               "$ref": "#/components/schemas/ProposalSection"
             },
             "description": "For changes to a recipe: the sections to apply. The rest are skipped."
+          },
+          "edits": {
+            "$ref": "#/components/schemas/ProposalEdits"
           }
         },
         "example": {
@@ -12648,6 +12651,52 @@
             "marks"
           ]
         }
+      },
+      "ProposalEdits": {
+        "type": "object",
+        "properties": {
+          "ingredients": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "maxItems": 300
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 5000
+            },
+            "maxItems": 200
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "maxItems": 30
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 2000
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 5000
+          }
+        },
+        "additionalProperties": false,
+        "description": "Manual replacements for selected text sections in this proposal."
       },
       "RecipeList": {
         "type": "object",
