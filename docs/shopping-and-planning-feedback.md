@@ -62,6 +62,8 @@ Decided and built December 12, 2026: [issue #127](https://github.com/merran-app/
 
 December 17, 2026: **Move or change** uses the same day cards, starting in the meal's week with its current slot selected. **Earlier weeks** loads past destinations, and scrolling loads later ones. **Save** applies the destination and any changes to servings, side or note together.
 
+Tapping a meal's move arrow also opens the day cards. After choosing a slot, **Move** offers **Swap with** and **Move alongside** when dishes are already there. Bulk **Move** keeps its **When** and **Meal** controls so each selected meal can keep its own meal type.
+
 ## Agenda view
 
 Decided and built December 12, 2026 ([issue #128](https://github.com/merran-app/merran/issues/128)). A shopping cycle that runs Saturday to Friday splits across two weekly screens, so **Plan** gets an **Agenda view**: consecutive weeks in one scroll, with the same day cards, **Fill the week** and week menu as **Week view**, and a default each person chooses under **Settings → Planning**.

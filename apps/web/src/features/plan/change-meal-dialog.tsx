@@ -37,7 +37,7 @@ import {
   type PlanEntry,
 } from "./queries"
 import { usePlanActions } from "./use-plan-actions"
-import { parseWhen } from "./when"
+import { parseWhen, whenValue, type When } from "./when"
 
 /** Moving a meal, or changing its servings, side or note. */
 export function ChangeMealDialog({
@@ -240,8 +240,6 @@ export function MoveMealsDialog({
   open,
   onOpenChange,
   onMoved,
-  initialWhen,
-  initialMeal,
 }: {
   ids: string[]
   /** The one dish being moved, so it can be swapped. */
@@ -250,20 +248,34 @@ export function MoveMealsDialog({
   open: boolean
   onOpenChange: (open: boolean) => void
   onMoved: () => void
-  initialWhen?: string
-  initialMeal?: Meal
 }) {
   const { t } = useTranslation()
+  const clock = useHouseholdClock()
   const actions = usePlanActions()
   const queryClient = useQueryClient()
-  const [when, setWhen] = React.useState(initialWhen ?? `any:${week}`)
-  const [meal, setMeal] = React.useState<string>(initialMeal ?? "")
+  const [destination, setDestination] = React.useState<
+    When & { meal: Meal | "" }
+  >(() => ({
+    date: entry?.date ?? week,
+    anyDay: entry?.anyDay ?? true,
+    meal: entry?.meal ?? "",
+  }))
   const [busy, setBusy] = React.useState(false)
   const [occupied, setOccupied] = React.useState<{
     date: string
     meal: Meal
     occupants: PlanEntry[]
   } | null>(null)
+
+  const slot =
+    entry && destination.meal
+      ? { ...destination, meal: destination.meal }
+      : null
+  const sameSlot =
+    entry &&
+    entry.date === destination.date &&
+    entry.anyDay === destination.anyDay &&
+    entry.meal === destination.meal
 
   /** The dishes it could swap with in a dated meal, from the plan as saved. */
   async function occupantsOf(moving: PlanEntry, date: string, slot: Meal) {
@@ -278,13 +290,12 @@ export function MoveMealsDialog({
   }
 
   async function moveAlongside() {
-    const to = parseWhen(when)
     setBusy(true)
     const saving = actions.bulk(ids, {
       action: "move",
-      date: to.date,
-      anyDay: to.anyDay,
-      ...(meal ? { meal: meal as Meal } : {}),
+      date: destination.date,
+      anyDay: destination.anyDay,
+      ...(destination.meal ? { meal: destination.meal } : {}),
     })
     // The cache moves the meals immediately; a failed save restores them.
     finish()
@@ -293,14 +304,15 @@ export function MoveMealsDialog({
   }
 
   async function move() {
-    const to = parseWhen(when)
-    const slot = (meal || entry?.meal) as Meal | undefined
-    if (entry && !to.anyDay && slot) {
+    if (busy || sameSlot) return
+    if (entry && slot && !slot.anyDay) {
       setBusy(true)
-      const occupants = await occupantsOf(entry, to.date, slot).catch(() => [])
+      const occupants = await occupantsOf(entry, slot.date, slot.meal).catch(
+        () => []
+      )
       setBusy(false)
       if (occupants.length > 0) {
-        setOccupied({ date: to.date, meal: slot, occupants })
+        setOccupied({ date: slot.date, meal: slot.meal, occupants })
         return
       }
     }
@@ -333,16 +345,48 @@ export function MoveMealsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className={slot ? PLAN_PICKER_DIALOG : "sm:max-w-md"}>
         <DialogHeader>
           <DialogTitle>{t("plan.moveTo")}</DialogTitle>
         </DialogHeader>
-        <FieldGroup>
-          <WhenField week={week} value={when} onChange={setWhen} />
-          <MealField value={meal} onChange={setMeal} keepOwn />
-        </FieldGroup>
-        <DialogFooter>
-          <Button disabled={busy} onClick={() => void move()}>
+        {slot ? (
+          <PlanDestinationPicker
+            week={week}
+            today={clock.today}
+            selected={slot}
+            onSelect={setDestination}
+          />
+        ) : (
+          <FieldGroup>
+            <WhenField
+              week={week}
+              value={whenValue(destination)}
+              onChange={(when) => {
+                setDestination((current) => ({
+                  ...current,
+                  ...parseWhen(when),
+                }))
+              }}
+            />
+            <MealField
+              value={destination.meal}
+              onChange={(meal) => {
+                setDestination((current) => ({
+                  ...current,
+                  meal: meal as Meal | "",
+                }))
+              }}
+              keepOwn
+            />
+          </FieldGroup>
+        )}
+        <DialogFooter
+          className={
+            slot ? "flex-col sm:items-center sm:justify-between" : undefined
+          }
+        >
+          {slot && <PlanDestinationLabel destination={slot} />}
+          <Button disabled={busy || sameSlot} onClick={() => void move()}>
             {busy && <Spinner data-icon="inline-start" />}
             {t("plan.bulk.move")}
           </Button>

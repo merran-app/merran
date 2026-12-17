@@ -10,7 +10,6 @@ import { cn } from "@/lib/utils"
 import { MoveMealsDialog } from "../change-meal-dialog"
 import { useHouseholdClock, type Meal, type PlanEntry } from "../queries"
 import { usePlanActions } from "../use-plan-actions"
-import { whenValue } from "../when"
 import {
   inRows,
   insertionBar,
@@ -430,8 +429,6 @@ export function MealDragHandle({ entry }: { entry: PlanEntry }) {
           ids={[entry.id]}
           entry={entry}
           week={weekStartOf(entry.date, drag.weekStartsOn)}
-          initialWhen={whenValue(entry)}
-          initialMeal={entry.meal}
           open={moving}
           onOpenChange={setMoving}
           onMoved={() => setMoving(false)}
