@@ -17,12 +17,12 @@ These steps follow the current repository implementation, pending fresh-install 
 
 ## Add a meal and set servings
 
-the recipe picker shows **Already planned** for recipes already added to the week you are choosing meals for, including its any-day pool and sides. Cooked meals still count; skipped meals do not. This badge also appears when you **Pick a side**, using the week selected in **When**. You can still select a recipe again for an intentional repeat. The picker shows 50 recipes at a time, with **Show more** at the end of the list.
+the recipe picker shows **Already planned** for recipes already added to the week you are choosing meals for, including its any-day pool and sides. Cooked meals still count; skipped meals do not. This badge also appears when you **Pick a side**, using the week of the selected slot. You can still select a recipe again for an intentional repeat. The picker shows 50 recipes at a time, with **Show more** at the end of the list.
 
 1. Open **Plan** and use the week controls to choose your week.
 2. On a day, choose **Add breakfast**, **Add lunch**, **Add dinner**, or **Add a snack**.
 3. Choose **A recipe**, search, and select a recipe. For leftovers or eating out, choose **A note** instead and enter the text.
-4. Open the meal's menu and choose **Move or change** to adjust **When**, **Meal**, **Servings**, an optional **With** recipe, or **Note**. Choose **Save**.
+4. Open the meal's menu and choose **Move or change**. Pick a meal slot on a day card or in **This week, any day**. Scroll down for later weeks or choose **Earlier weeks** to look back. You can also edit **Servings**, an optional **With** recipe, or **Note**. Choose **Save**.
 
 **Expected result:** the meal appears in its day and meal slot. Leaving servings empty uses the recipe's count. Meal servings determine ingredient amounts for shopping; changing the recipe page's display alone is not a change to this plan entry.
 
