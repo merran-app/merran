@@ -25,13 +25,19 @@ import { MealField, WhenField } from "./fields"
 import { OccupiedPrompt } from "./drag/occupied-prompt"
 import { swapTargets } from "./drag/swap-targets"
 import {
+  PLAN_PICKER_DIALOG,
+  PlanDestinationLabel,
+  PlanDestinationPicker,
+  type Destination,
+} from "./plan-week-picker"
+import {
   planQuery,
   useHouseholdClock,
   type Meal,
   type PlanEntry,
 } from "./queries"
 import { usePlanActions } from "./use-plan-actions"
-import { parseWhen, whenValue } from "./when"
+import { parseWhen, whenValue, type When } from "./when"
 
 /** Moving a meal, or changing its servings, side or note. */
 export function ChangeMealDialog({
@@ -46,8 +52,12 @@ export function ChangeMealDialog({
   const { t } = useTranslation()
   const clock = useHouseholdClock()
   const actions = usePlanActions()
-  const [when, setWhen] = React.useState(whenValue(entry))
-  const [meal, setMeal] = React.useState<string>(entry.meal)
+  const formId = React.useId()
+  const [destination, setDestination] = React.useState<Destination>({
+    date: entry.date,
+    anyDay: entry.anyDay,
+    meal: entry.meal,
+  })
   const [servings, setServings] = React.useState(
     entry.servings == null ? "" : String(entry.servings)
   )
@@ -57,13 +67,16 @@ export function ChangeMealDialog({
   const [busy, setBusy] = React.useState(false)
 
   async function save() {
+    if (busy) return
     const changes: Parameters<typeof actions.change>[1] = {}
-    const moved = parseWhen(when)
-    if (when !== whenValue(entry)) {
-      changes.date = moved.date
-      changes.anyDay = moved.anyDay
+    if (
+      destination.date !== entry.date ||
+      destination.anyDay !== entry.anyDay
+    ) {
+      changes.date = destination.date
+      changes.anyDay = destination.anyDay
     }
-    if (meal !== entry.meal) changes.meal = meal as Meal
+    if (destination.meal !== entry.meal) changes.meal = destination.meal
     if (entry.recipe) {
       const wanted = servings.trim() ? Number(servings) : null
       if (wanted !== entry.servings) changes.servings = wanted
@@ -85,14 +98,16 @@ export function ChangeMealDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent
+        className={pickingSide ? "sm:max-w-lg" : PLAN_PICKER_DIALOG}
+      >
         <DialogHeader>
           <DialogTitle>{t("plan.change")}</DialogTitle>
         </DialogHeader>
         {pickingSide ? (
           <div className="grid min-w-0 gap-3">
             <RecipePicker
-              planDate={parseWhen(when).date}
+              planDate={destination.date}
               label={t("plan.pickSide")}
               exclude={entry.recipe ? [entry.recipe.id] : []}
               onPick={(recipe) => {
@@ -114,94 +129,100 @@ export function ChangeMealDialog({
             </Button>
           </div>
         ) : (
-          <form
-            className="grid gap-6"
-            onSubmit={(event) => {
-              event.preventDefault()
-              void save()
-            }}
-          >
-            <FieldGroup>
-              <WhenField
-                week={weekStartOf(entry.date, clock.weekStartsOn)}
-                value={when}
-                onChange={setWhen}
-              />
-              <MealField value={meal} onChange={setMeal} />
-              {entry.recipe ? (
-                <>
-                  <Field>
-                    <FieldLabel htmlFor="plan-servings">
-                      {t("plan.servings")}
-                    </FieldLabel>
-                    <Input
-                      id="plan-servings"
-                      type="number"
-                      inputMode="decimal"
-                      min={0.25}
-                      step="any"
-                      placeholder={
-                        entry.recipe.servings == null
-                          ? undefined
-                          : String(entry.recipe.servings)
-                      }
-                      value={servings}
-                      onChange={(event) => setServings(event.target.value)}
-                    />
-                    {entry.recipe.servings != null && (
-                      <FieldDescription>
-                        {t("plan.servingsHint", {
-                          count: entry.recipe.servings,
-                        })}
-                      </FieldDescription>
-                    )}
-                  </Field>
-                  <Field>
-                    <FieldLabel>{t("plan.side")}</FieldLabel>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="min-w-0 flex-1 truncate text-sm">
-                        {side?.name ?? t("plan.noSide")}
-                      </span>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setPickingSide(true)}
-                      >
-                        {t("plan.pickSide")}
-                      </Button>
-                      {side && (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setSide(null)}
-                        >
-                          {t("plan.noSide")}
-                        </Button>
-                      )}
-                    </div>
-                  </Field>
-                </>
-              ) : (
-                <Field>
-                  <FieldLabel htmlFor="plan-note">{t("plan.note")}</FieldLabel>
-                  <Input
-                    id="plan-note"
-                    maxLength={200}
-                    value={note}
-                    onChange={(event) => setNote(event.target.value)}
-                  />
-                </Field>
-              )}
-            </FieldGroup>
-            <DialogFooter>
-              <Button type="submit" disabled={busy}>
+          <>
+            <PlanDestinationPicker
+              week={weekStartOf(entry.date, clock.weekStartsOn)}
+              today={clock.today}
+              selected={destination}
+              onSelect={setDestination}
+            >
+              <form
+                id={formId}
+                onSubmit={(event) => {
+                  event.preventDefault()
+                  void save()
+                }}
+              >
+                <FieldGroup>
+                  {entry.recipe ? (
+                    <>
+                      <Field>
+                        <FieldLabel htmlFor="plan-servings">
+                          {t("plan.servings")}
+                        </FieldLabel>
+                        <Input
+                          id="plan-servings"
+                          type="number"
+                          inputMode="decimal"
+                          min={0.25}
+                          step="any"
+                          placeholder={
+                            entry.recipe.servings == null
+                              ? undefined
+                              : String(entry.recipe.servings)
+                          }
+                          value={servings}
+                          onChange={(event) => setServings(event.target.value)}
+                        />
+                        {entry.recipe.servings != null && (
+                          <FieldDescription>
+                            {t("plan.servingsHint", {
+                              count: entry.recipe.servings,
+                            })}
+                          </FieldDescription>
+                        )}
+                      </Field>
+                      <Field>
+                        <FieldLabel>{t("plan.side")}</FieldLabel>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="min-w-0 flex-1 truncate text-sm">
+                            {side?.name ?? t("plan.noSide")}
+                          </span>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setPickingSide(true)}
+                          >
+                            {t("plan.pickSide")}
+                          </Button>
+                          {side && (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => setSide(null)}
+                            >
+                              {t("plan.noSide")}
+                            </Button>
+                          )}
+                        </div>
+                      </Field>
+                    </>
+                  ) : (
+                    <Field>
+                      <FieldLabel htmlFor="plan-note">
+                        {t("plan.note")}
+                      </FieldLabel>
+                      <Input
+                        id="plan-note"
+                        maxLength={200}
+                        value={note}
+                        onChange={(event) => setNote(event.target.value)}
+                      />
+                    </Field>
+                  )}
+                </FieldGroup>
+              </form>
+            </PlanDestinationPicker>
+            <DialogFooter className="flex-col sm:items-center sm:justify-between">
+              <PlanDestinationLabel destination={destination} />
+              <Button type="submit" form={formId} disabled={busy}>
                 {busy && <Spinner data-icon="inline-start" />}
                 {t("plan.save")}
               </Button>
             </DialogFooter>
-          </form>
+          </>
         )}
       </DialogContent>
     </Dialog>
@@ -219,8 +240,6 @@ export function MoveMealsDialog({
   open,
   onOpenChange,
   onMoved,
-  initialWhen,
-  initialMeal,
 }: {
   ids: string[]
   /** The one dish being moved, so it can be swapped. */
@@ -229,20 +248,34 @@ export function MoveMealsDialog({
   open: boolean
   onOpenChange: (open: boolean) => void
   onMoved: () => void
-  initialWhen?: string
-  initialMeal?: Meal
 }) {
   const { t } = useTranslation()
+  const clock = useHouseholdClock()
   const actions = usePlanActions()
   const queryClient = useQueryClient()
-  const [when, setWhen] = React.useState(initialWhen ?? `any:${week}`)
-  const [meal, setMeal] = React.useState<string>(initialMeal ?? "")
+  const [destination, setDestination] = React.useState<
+    When & { meal: Meal | "" }
+  >(() => ({
+    date: entry?.date ?? week,
+    anyDay: entry?.anyDay ?? true,
+    meal: entry?.meal ?? "",
+  }))
   const [busy, setBusy] = React.useState(false)
   const [occupied, setOccupied] = React.useState<{
     date: string
     meal: Meal
     occupants: PlanEntry[]
   } | null>(null)
+
+  const slot =
+    entry && destination.meal
+      ? { ...destination, meal: destination.meal }
+      : null
+  const sameSlot =
+    entry &&
+    entry.date === destination.date &&
+    entry.anyDay === destination.anyDay &&
+    entry.meal === destination.meal
 
   /** The dishes it could swap with in a dated meal, from the plan as saved. */
   async function occupantsOf(moving: PlanEntry, date: string, slot: Meal) {
@@ -257,13 +290,12 @@ export function MoveMealsDialog({
   }
 
   async function moveAlongside() {
-    const to = parseWhen(when)
     setBusy(true)
     const saving = actions.bulk(ids, {
       action: "move",
-      date: to.date,
-      anyDay: to.anyDay,
-      ...(meal ? { meal: meal as Meal } : {}),
+      date: destination.date,
+      anyDay: destination.anyDay,
+      ...(destination.meal ? { meal: destination.meal } : {}),
     })
     // The cache moves the meals immediately; a failed save restores them.
     finish()
@@ -272,14 +304,15 @@ export function MoveMealsDialog({
   }
 
   async function move() {
-    const to = parseWhen(when)
-    const slot = (meal || entry?.meal) as Meal | undefined
-    if (entry && !to.anyDay && slot) {
+    if (busy || sameSlot) return
+    if (entry && slot && !slot.anyDay) {
       setBusy(true)
-      const occupants = await occupantsOf(entry, to.date, slot).catch(() => [])
+      const occupants = await occupantsOf(entry, slot.date, slot.meal).catch(
+        () => []
+      )
       setBusy(false)
       if (occupants.length > 0) {
-        setOccupied({ date: to.date, meal: slot, occupants })
+        setOccupied({ date: slot.date, meal: slot.meal, occupants })
         return
       }
     }
@@ -312,16 +345,48 @@ export function MoveMealsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className={slot ? PLAN_PICKER_DIALOG : "sm:max-w-md"}>
         <DialogHeader>
           <DialogTitle>{t("plan.moveTo")}</DialogTitle>
         </DialogHeader>
-        <FieldGroup>
-          <WhenField week={week} value={when} onChange={setWhen} />
-          <MealField value={meal} onChange={setMeal} keepOwn />
-        </FieldGroup>
-        <DialogFooter>
-          <Button disabled={busy} onClick={() => void move()}>
+        {slot ? (
+          <PlanDestinationPicker
+            week={week}
+            today={clock.today}
+            selected={slot}
+            onSelect={setDestination}
+          />
+        ) : (
+          <FieldGroup>
+            <WhenField
+              week={week}
+              value={whenValue(destination)}
+              onChange={(when) => {
+                setDestination((current) => ({
+                  ...current,
+                  ...parseWhen(when),
+                }))
+              }}
+            />
+            <MealField
+              value={destination.meal}
+              onChange={(meal) => {
+                setDestination((current) => ({
+                  ...current,
+                  meal: meal as Meal | "",
+                }))
+              }}
+              keepOwn
+            />
+          </FieldGroup>
+        )}
+        <DialogFooter
+          className={
+            slot ? "flex-col sm:items-center sm:justify-between" : undefined
+          }
+        >
+          {slot && <PlanDestinationLabel destination={slot} />}
+          <Button disabled={busy || sameSlot} onClick={() => void move()}>
             {busy && <Spinner data-icon="inline-start" />}
             {t("plan.bulk.move")}
           </Button>

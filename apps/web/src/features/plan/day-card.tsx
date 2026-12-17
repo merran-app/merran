@@ -316,7 +316,7 @@ export function PoolCard({
   )
 }
 
-/** This week's days gone by, folded into one line until they're wanted. */
+/** This week's days gone by, folded into a summary until they're wanted. */
 export function PastDays({
   days,
   entries,
@@ -351,7 +351,7 @@ export function PastDays({
       onClick={onToggle}
       className="flex items-center justify-between gap-4 rounded-3xl border bg-muted/40 px-5 py-3.5 text-start transition-colors outline-none hover:bg-muted/70 focus-visible:ring-[3px] focus-visible:ring-ring/50 md:px-6"
     >
-      <span className="min-w-0 truncate text-muted-foreground">
+      <span className="min-w-0 text-muted-foreground max-md:line-clamp-2 max-md:wrap-anywhere md:truncate">
         <span className="font-semibold text-foreground">{range}</span> ·{" "}
         {summary}
       </span>

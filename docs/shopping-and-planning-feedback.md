@@ -60,6 +60,10 @@ Decided and implemented October 18, 2026, released in alpha.4. Show **Already pl
 
 Decided and built December 12, 2026: [issue #127](https://github.com/merran-app/merran/issues/127) asks for the plan itself when starting from a recipe. **Plan it** starts with the planner's day cards from today through next week and loads later weeks as the person scrolls down. Each week's **This week, any day** card comes before its first visible day. Existing dishes and notes appear in their slots. Today's dinner (or the household's first meal) is chosen each time it opens, so tonight stays one click; choose another slot, then confirm to add the recipe with its displayed servings and side.
 
+December 17, 2026: **Move or change** uses the same day cards, starting in the meal's week with its current slot selected. **Earlier weeks** loads past destinations, and scrolling loads later ones. **Save** applies the destination and any changes to servings, side or note together.
+
+Tapping a meal's move arrow also opens the day cards. After choosing a slot, **Move** offers **Swap with** and **Move alongside** when dishes are already there. Bulk **Move** keeps its **When** and **Meal** controls so each selected meal can keep its own meal type.
+
 ## Agenda view
 
 Decided and built December 12, 2026 ([issue #128](https://github.com/merran-app/merran/issues/128)). A shopping cycle that runs Saturday to Friday splits across two weekly screens, so **Plan** gets an **Agenda view**: consecutive weeks in one scroll, with the same day cards, **Fill the week** and week menu as **Week view**, and a default each person chooses under **Settings → Planning**.
@@ -67,6 +71,7 @@ Decided and built December 12, 2026 ([issue #128](https://github.com/merran-app/
 - **From this week on.** Agenda is for planning what's ahead, so it starts with this week, folds this week's earlier days away as **Week view** does, and loads later weeks two at a time as the person scrolls down. Past weeks load only from an **Earlier weeks** button at the top, so looking back is a choice and the list never jumps while scrolling up.
 - **The same data as Week view.** It reads the plan in the same cached ranges, so a dragged or moved meal shows in its new place at once, and **Undo** puts it back, as in **Week view**.
 - **Smooth scrolling.** The week the header acts on follows the scroll, but only the header renders again for it; the cards don't.
+- **Phone width.** The week and its cards stay within the viewport, including when the folded summary of past days wraps.
 
 ## Completion celebrations
 

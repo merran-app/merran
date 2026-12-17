@@ -457,7 +457,7 @@ const AgendaWeeks = React.memo(function AgendaWeeks({
       disabled={selection.selecting}
       scrollRoot={scrollRoot}
     >
-      <div className="grid gap-5 p-1">
+      <div className="grid grid-cols-1 gap-5 p-1">
         {weeks.map(({ start, slots }) => {
           const current = start === thisWeek
           const past = current
@@ -468,7 +468,7 @@ const AgendaWeeks = React.memo(function AgendaWeeks({
           )
           const weekSelection = selectionFor(start)
           return (
-            <section key={start} className="grid gap-5">
+            <section key={start} className="grid grid-cols-1 gap-5">
               <h2 className="-mx-1 bg-background px-1 py-2 text-sm font-semibold md:sticky md:top-0 md:z-10">
                 {formatWeek(start, i18n.language)}
               </h2>

@@ -2,33 +2,128 @@ import { Add01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { addDays, MEALS, weekDays } from "@merran/shared"
 import { useQuery } from "@tanstack/react-query"
-import { useId } from "react"
+import { useCallback, useId, useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
 import { PLAN_CARD_FRAME, PlanDayHeading } from "./day-card"
-import { formatWeek } from "./format"
+import { formatDay, formatWeek } from "./format"
 import { MealThumbnail } from "./meal-tile"
 import { planQuery, type Meal, type PlanEntry } from "./queries"
 import type { When } from "./when"
 
 export type Destination = When & { meal: Meal }
 
-/**
- * One week of the plan in Plan it: its any-day pool first, then each day
- * from today, with what's already planned in every meal's slot to pick from.
- */
-export function PlanWeekPicker({
+export const PLAN_PICKER_DIALOG =
+  "max-h-[calc(92dvh-1rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-3 overflow-hidden sm:max-w-4xl"
+
+export function PlanDestinationPicker({
   week,
   today,
+  firstDay,
+  selected,
+  onSelect,
+  children,
+}: {
+  week: string
+  today: string
+  /** Omit to allow selecting past days as well. */
+  firstDay?: string
+  selected: Destination
+  onSelect: (destination: Destination) => void
+  children?: ReactNode
+}) {
+  const { t } = useTranslation()
+  const [earlier, setEarlier] = useState(0)
+  const [weekCount, setWeekCount] = useState(2)
+  const weeks = Array.from({ length: earlier + weekCount }, (_, index) =>
+    addDays(week, (index - earlier) * 7)
+  )
+
+  const observeEnd = useCallback(
+    (end: HTMLDivElement | null) => {
+      if (!end) return
+
+      const observer = new IntersectionObserver(
+        ([entry]) => {
+          if (entry?.isIntersecting) {
+            setWeekCount((count) => (count === weekCount ? count + 1 : count))
+          }
+        },
+        { root: end.parentElement, rootMargin: "0px 0px 160px" }
+      )
+      observer.observe(end)
+      return () => observer.disconnect()
+    },
+    [weekCount]
+  )
+
+  return (
+    <div
+      role="region"
+      aria-label={t("plan.title")}
+      tabIndex={0}
+      className="grid min-h-0 min-w-0 grid-cols-1 content-start gap-4 overflow-y-auto overscroll-contain p-1"
+    >
+      {children}
+      {!firstDay && (
+        <Button
+          variant="outline"
+          size="sm"
+          className="justify-self-center"
+          onClick={() => setEarlier((count) => count + 1)}
+        >
+          {t("plan.agenda.earlier")}
+        </Button>
+      )}
+      {weeks.map((start) => (
+        <PlanWeekPicker
+          key={start}
+          week={start}
+          today={today}
+          firstDay={firstDay}
+          selected={selected}
+          onSelect={onSelect}
+        />
+      ))}
+      <div ref={observeEnd} aria-hidden="true" className="h-px" />
+    </div>
+  )
+}
+
+export function PlanDestinationLabel({
+  destination,
+}: {
+  destination: Destination
+}) {
+  const { t, i18n } = useTranslation()
+  const day = destination.anyDay
+    ? t("plan.anyDayOf", { week: formatWeek(destination.date, i18n.language) })
+    : formatDay(destination.date, i18n.language)
+  return (
+    <span className="text-sm text-muted-foreground" aria-live="polite">
+      {day} · {t(`plan.meals.${destination.meal}`)}
+    </span>
+  )
+}
+
+/**
+ * One week of the plan: its any-day pool first, then the selectable days
+ * with what's already planned in each slot.
+ */
+function PlanWeekPicker({
+  week,
+  today,
+  firstDay,
   selected,
   onSelect,
 }: {
   week: string
   today: string
-  selected: Destination | null
+  firstDay?: string
+  selected: Destination
   onSelect: (destination: Destination) => void
 }) {
   const { t, i18n } = useTranslation()
@@ -39,7 +134,7 @@ export function PlanWeekPicker({
   )
 
   return (
-    <section aria-labelledby={heading} className="grid gap-3">
+    <section aria-labelledby={heading} className="grid grid-cols-1 gap-3">
       <h3 id={heading} className="text-sm font-semibold">
         {formatWeek(week, i18n.language)}
       </h3>
@@ -60,7 +155,7 @@ export function PlanWeekPicker({
         onSelect={onSelect}
       />
       {weekDays(week)
-        .filter((date) => date >= today)
+        .filter((date) => !firstDay || date >= firstDay)
         .map((date) => (
           <MealSlotRow
             key={date}
@@ -88,7 +183,7 @@ function MealSlotRow({
   today: string
   when: When
   entries: PlanEntry[]
-  selected: Destination | null
+  selected: Destination
   onSelect: (destination: Destination) => void
 }) {
   const { t } = useTranslation()
@@ -114,7 +209,7 @@ function MealSlotRow({
       <div className="grid grid-cols-2 gap-2 @xl:grid-cols-4 @2xl:gap-3">
         {MEALS.map((meal) => {
           const pressed =
-            selected?.date === when.date &&
+            selected.date === when.date &&
             selected.anyDay === when.anyDay &&
             selected.meal === meal
           const dishes = entries.filter((entry) => entry.meal === meal)
