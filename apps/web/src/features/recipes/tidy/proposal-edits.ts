@@ -26,6 +26,18 @@ export function editableText(values: TidyValues, section: EditableSection) {
   return Array.isArray(value) ? value.join("\n") : (value ?? "")
 }
 
+/** Lines of a box, without the blank ones. */
+function lines(text: string, separator: RegExp) {
+  return text
+    .split(separator)
+    .map((line) => line.trim())
+    .filter(Boolean)
+}
+
+/**
+ * What's sent with Apply: the person's text for each section they've
+ * edited and still picked, in the shape the recipe editor saves.
+ */
 export function selectedEdits(
   draft: DraftEdits,
   picked: ReadonlySet<ProposalSection>
@@ -39,15 +51,52 @@ export function selectedEdits(
     switch (section) {
       case "ingredients":
       case "steps":
+        edits[section] = lines(text, /\r?\n/)
+        break
       case "tags":
-        edits[section] = text
-          .split(/\r?\n/)
-          .map((line) => line.trim())
-          .filter(Boolean)
+        // A comma ends a tag, as it does in the tags field.
+        edits[section] = lines(text, /\r?\n|,/)
         break
       default:
         edits[section] = text.trim() || null
     }
   }
   return edits
+}
+
+/** Enough of a long line to find it by. */
+function shortened(line: string) {
+  return line.length > 60 ? `${line.slice(0, 59)}…` : line
+}
+
+export type EditError = {
+  message: string
+  /** The line it's about, as sent, for a list. */
+  line?: string
+}
+
+/**
+ * The server's complaints about the edits, by section. "edits.tags.2" is
+ * the third tag sent, which isn't always the box's third line once blank
+ * lines and commas are counted, so the line itself is named.
+ */
+export function editErrors(
+  fields: Record<string, string>,
+  sent: ProposalEdits
+) {
+  const errors: Partial<Record<EditableSection, EditError>> = {}
+  for (const [field, message] of Object.entries(fields)) {
+    const [root, section, index] = field.split(".")
+    if (root !== "edits" || !section) continue
+    if (!isEditableSection(section as ProposalSection)) continue
+
+    const editable = section as EditableSection
+    const value = sent[editable]
+    const line =
+      Array.isArray(value) && index !== undefined
+        ? value[Number(index)]
+        : undefined
+    errors[editable] ??= { message, line: line && shortened(line) }
+  }
+  return errors
 }

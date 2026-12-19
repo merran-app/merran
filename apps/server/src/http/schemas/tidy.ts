@@ -171,14 +171,16 @@ export const TidyInputSchema = z
   })
   .openapi("TidyInput", { example: { sections: ["steps", "tags", "marks"] } })
 
+// A person's corrections are held to the same rules as the recipe editor,
+// so a corrected suggestion can't save what the editor would refuse.
 const editable = RecipeInputSchema.shape
 export const ProposalEditsSchema = z
   .strictObject({
     ingredients: editable.ingredients.removeDefault().optional(),
     steps: editable.steps.removeDefault().optional(),
     tags: editable.tags.removeDefault().optional(),
-    description: z.string().trim().max(2000).nullable().optional(),
-    notes: z.string().trim().max(5000).nullable().optional(),
+    description: editable.description.optional(),
+    notes: editable.notes.optional(),
   })
   .openapi("ProposalEdits")
 
@@ -192,7 +194,7 @@ export const ApplyInputSchema = z
     }),
     edits: ProposalEditsSchema.optional().openapi({
       description:
-        "Manual replacements for selected text sections in this proposal.",
+        "For changes to a recipe: the person's own text for sections they picked, applied instead of the suggestion's.",
     }),
   })
   .openapi("ApplyInput", { example: { sections: ["steps", "marks"] } })

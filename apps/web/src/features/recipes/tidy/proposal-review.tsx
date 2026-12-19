@@ -5,6 +5,7 @@ import { toast } from "sonner"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
+import { FieldError } from "@/components/ui/field"
 import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 import { api, ApiError, unwrap } from "@/lib/api/client"
@@ -22,10 +23,12 @@ import {
 import { LineChanges } from "./line-changes"
 import {
   editableText,
+  editErrors,
   isEditableSection,
   selectedEdits,
   type DraftEdits,
   type EditableSection,
+  type EditError,
 } from "./proposal-edits"
 
 type Mark = "needed" | "swappable" | "optional"
@@ -53,15 +56,41 @@ export function ProposalReview({
     () => new Set(proposal.sections)
   )
   const [busy, setBusy] = React.useState<"apply" | "dismiss" | null>(null)
+  // A person's own text for a section, in place of the suggestion's.
   const [draft, setDraft] = React.useState<DraftEdits>({})
+  const [errors, setErrors] = React.useState<
+    Partial<Record<EditableSection, EditError>>
+  >({})
   const edits = selectedEdits(draft, picked)
 
-  function resetEdit(section: EditableSection) {
-    setDraft((current) => {
+  function clearError(section: EditableSection) {
+    setErrors((current) => {
       const next = { ...current }
       delete next[section]
       return next
     })
+  }
+
+  /** Opens a section's suggestion as text to correct, or puts it back. */
+  function toggleEdit(section: EditableSection) {
+    if (draft[section] === undefined) {
+      setDraft((current) => ({
+        ...current,
+        [section]: editableText(proposal.after, section),
+      }))
+    } else {
+      setDraft((current) => {
+        const next = { ...current }
+        delete next[section]
+        return next
+      })
+    }
+    clearError(section)
+  }
+
+  function correct(section: EditableSection, text: string) {
+    setDraft((current) => ({ ...current, [section]: text }))
+    clearError(section)
   }
 
   async function finish(what: "apply" | "dismiss") {
@@ -88,6 +117,8 @@ export function ProposalReview({
       onDone?.(what === "apply" ? "applied" : "dismissed")
     } catch (err) {
       if (!(err instanceof ApiError)) throw err
+      // A correction the editor wouldn't save is named under its own box.
+      setErrors(editErrors(err.fields, edits))
       toast.error(err.message)
       // Stale, or already done: show what's true now.
       if (err.status === 409) await refreshReview()
@@ -111,6 +142,8 @@ export function ProposalReview({
           const label = t(`recipes.tidy.sections.${section}`)
           const editable = isEditableSection(section) ? section : null
           const text = editable ? draft[editable] : undefined
+          const error = editable ? errors[editable] : undefined
+          const errorId = `${id}-error`
           return (
             <li
               key={section}
@@ -138,20 +171,20 @@ export function ProposalReview({
                     variant="ghost"
                     size="sm"
                     disabled={busy !== null || !picked.has(section)}
-                    onClick={() =>
+                    aria-label={
                       text === undefined
-                        ? setDraft((now) => ({
-                            ...now,
-                            [editable]: editableText(proposal.after, editable),
-                          }))
-                        : resetEdit(editable)
+                        ? t("recipes.review.editProposalSection", {
+                            section: label,
+                          })
+                        : t("recipes.review.resetProposalEditSection", {
+                            section: label,
+                          })
                     }
+                    onClick={() => toggleEdit(editable)}
                   >
-                    {t(
-                      text === undefined
-                        ? "recipes.review.editProposal"
-                        : "recipes.review.resetProposalEdit"
-                    )}
+                    {text === undefined
+                      ? t("recipes.review.editProposal")
+                      : t("recipes.review.resetProposalEdit")}
                   </Button>
                 )}
               </div>
@@ -165,19 +198,32 @@ export function ProposalReview({
                     </p>
                   }
                   after={
-                    <Textarea
-                      aria-label={t("recipes.review.editProposalSection", {
-                        section: label,
-                      })}
-                      autoFocus
-                      disabled={busy !== null || !picked.has(section)}
-                      rows={5}
-                      value={text}
-                      onChange={(event) => {
-                        const value = event.target.value
-                        setDraft((now) => ({ ...now, [editable]: value }))
-                      }}
-                    />
+                    <div className="grid gap-2">
+                      <Textarea
+                        aria-label={t("recipes.review.editProposalSection", {
+                          section: label,
+                        })}
+                        aria-invalid={error ? true : undefined}
+                        aria-describedby={error ? errorId : undefined}
+                        autoFocus
+                        disabled={busy !== null || !picked.has(section)}
+                        rows={5}
+                        value={text}
+                        onChange={(event) =>
+                          correct(editable, event.target.value)
+                        }
+                      />
+                      {error && (
+                        <FieldError id={errorId}>
+                          {error.line
+                            ? t("recipes.review.editLineError", {
+                                message: error.message,
+                                line: error.line,
+                              })
+                            : error.message}
+                        </FieldError>
+                      )}
+                    </div>
                   }
                 />
               ) : (
@@ -240,11 +286,13 @@ function SectionChange({
       )
     case "tags":
       return <TagChange before={before.tags ?? []} after={after.tags ?? []} />
-    case "description": {
-      const was = before[section]
-      const now = after[section]
-      return <LineChanges before={was ? [was] : []} after={now ? [now] : []} />
-    }
+    case "description":
+      return (
+        <LineChanges
+          before={before.description ? [before.description] : []}
+          after={after.description ? [after.description] : []}
+        />
+      )
     case "details":
       return <DetailsChange before={before.details} after={after.details} />
     case "notes":

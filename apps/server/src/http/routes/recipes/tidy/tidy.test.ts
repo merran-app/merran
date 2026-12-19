@@ -477,8 +477,8 @@ describe("what a recipe can do without", () => {
   })
 })
 
-describe("tidying many recipes", () => {
-  test("applies a manual correction only to a selected section", async () => {
+describe("correcting a suggestion before applying it", () => {
+  test("applies a person's own text, only to a section picked", async () => {
     const dish = await addRecipe({ ...RISOTTO, name: "Proposal edits example" })
     const suggested = await tidyUp(dish.slug, ["steps", "ingredients"])
     expect(suggested.status).toBe(200)
@@ -502,6 +502,68 @@ describe("tidying many recipes", () => {
     ).toEqual(steps)
   })
 
+  test("reads corrected ingredients as the editor does", async () => {
+    const dish = await addRecipe({ ...RISOTTO, name: "Corrected Risotto" })
+    const { proposal } = await (await tidyUp(dish.slug, ["ingredients"])).json()
+    const res = await kyle.post(`/api/proposals/${proposal.id}/apply`, {
+      sections: ["ingredients"],
+      edits: { ingredients: ["300 g arborio rice", "8 oz mushrooms", "salt"] },
+    })
+    expect(res.status, await res.clone().text()).toBe(200)
+    const { recipe: saved } = await res.json()
+    expect(saved.ingredients).toHaveLength(3)
+    expect(saved.ingredients[0]).toMatchObject({
+      text: "300 g arborio rice",
+      quantity: 300,
+    })
+  })
+
+  test("still refuses a recipe changed since it was suggested", async () => {
+    const dish = await addRecipe({ ...RISOTTO, name: "Changed Risotto" })
+    const { proposal } = await (await tidyUp(dish.slug, ["steps"])).json()
+    await kyle.put(`/api/recipes/${dish.slug}`, {
+      ...RISOTTO,
+      name: "Changed Risotto",
+      steps: ["Cook it."],
+    })
+    const res = await kyle.post(`/api/proposals/${proposal.id}/apply`, {
+      sections: ["steps"],
+      edits: { steps: ["Cook it slowly."] },
+    })
+    expect(res.status).toBe(409)
+    expect((await res.json()).error.code).toBe("proposal_outdated")
+    // Left as they are, the suggestion and the recipe, not tidied, would be
+    // counted by the library run below.
+    const dismissed = await kyle.post(`/api/proposals/${proposal.id}/dismiss`)
+    expect(dismissed.status, await dismissed.clone().text()).toBe(200)
+    expect((await kyle.delete(`/api/recipes/${dish.slug}`)).status).toBe(204)
+  })
+
+  test("holds corrections to the editor's rules", async () => {
+    const dish = await addRecipe({ ...RISOTTO, name: "Described Risotto" })
+    const { proposal } = await (
+      await tidyUp(dish.slug, ["description", "tags"])
+    ).json()
+    const path = `/api/proposals/${proposal.id}/apply`
+    const long = await kyle.post(path, {
+      sections: ["tags"],
+      edits: { tags: ["x".repeat(41)] },
+    })
+    expect(long.status).toBe(400)
+    expect((await long.json()).error.fields).toMatchObject({
+      "edits.tags.0": "Keep tags under 40 characters.",
+    })
+    // A description cleared to spaces is no description, as in the editor.
+    const applied = await kyle.post(path, {
+      sections: ["description", "tags"],
+      edits: { description: "   " },
+    })
+    expect(applied.status, await applied.clone().text()).toBe(200)
+    expect((await applied.json()).recipe.description).toBeNull()
+  })
+})
+
+describe("tidying many recipes", () => {
   beforeAll(async () => {
     for (const name of ["Fish Pie", "Lamb Stew", "Leek Soup"]) {
       await addRecipe({ ...RISOTTO, name })

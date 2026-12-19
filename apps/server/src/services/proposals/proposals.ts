@@ -220,6 +220,8 @@ export async function applyProposal(
   }
 ) {
   const proposal = await findPending(em, options.proposalId)
+  // Only a change to a recipe has sections a person can rewrite; a new
+  // recipe, meals or things for the list are taken or left as they are.
   if (
     Object.keys(options.edits ?? {}).length > 0 &&
     !["tidy", "note", "edit"].includes(proposal.kind)
@@ -351,6 +353,8 @@ async function applySections(
       { sections: "Pick something to apply." }
     )
   }
+  // A person's corrections stand in for what was suggested, and only in
+  // sections they're applying: an edit to a skipped one would be lost.
   const edits = options.edits ?? {}
   const editedSections = Object.keys(edits) as (keyof ProposalEdits)[]
   if (editedSections.some((section) => !chosen.includes(section))) {
@@ -362,6 +366,8 @@ async function applySections(
   }
   const recipe = await findRecipe(em, proposal.recipe!.id)
   const now = await reviewSnapshot(em, recipe)
+  // Edits change what's applied, never what it was suggested against, so a
+  // recipe changed since is still refused below.
   const { before } = proposal
   const after = { ...proposal.after, ...edits }
 
@@ -416,6 +422,8 @@ async function applySections(
     marks,
     foods,
   })
+  // The suggestion then shows what was applied, as its card in the
+  // assistant does, rather than text the recipe never had.
   if (editedSections.length > 0) proposal.after = after
   return updated
 }

@@ -2180,6 +2180,8 @@
       "editProposal": "Vorschlag bearbeiten",
       "resetProposalEdit": "KI-Vorschlag wiederherstellen",
       "editProposalSection": "Vorschlag bearbeiten: {{section}}",
+      "resetProposalEditSection": "KI-Vorschlag wiederherstellen: {{section}}",
+      "editLineError": "{{message}} („{{line}}“)",
       "fromNote": "Aus einer Kochnotiz: „{{note}}“",
       "fromNoteLabel": "Aus einer Kochnotiz",
       "fromNoteHere": "Änderung aus einer Kochnotiz: {{summary}}",
