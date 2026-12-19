@@ -195,6 +195,7 @@ export function ChatView({
     <div className="flex min-h-0 flex-1 flex-col">
       <div
         ref={scroller}
+        data-slot="assistant-transcript"
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4"
       >
         {messages.length === 0 ? (
@@ -236,7 +237,7 @@ export function ChatView({
       </div>
 
       <form
-        className="px-3 pt-1 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]"
+        className="shrink-0 px-3 pt-1 pb-[max(0.75rem,calc(env(safe-area-inset-bottom)+0.75rem-var(--assistant-viewport-bottom,0px)))]"
         onSubmit={(event) => {
           event.preventDefault()
           send(text)

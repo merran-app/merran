@@ -425,6 +425,8 @@ October 19, 2026, included in alpha.5: forms, confirmations and other content op
 
 The assistant uses the review dialog or phone drawer itself to scroll recipe proposals. Scrolling over the review header also moves through the proposal to the apply and dismiss actions.
 
+The assistant chat fits its phone drawer to the visual viewport as the keyboard opens, shifts or closes. The conversation scrolls between the header and the message box, so long replies leave room to type the next prompt. If the reader is already at the bottom, the latest reply stays in view as the keyboard opens again. Readers who have scrolled back keep their place.
+
 ## Context menus
 
 November 8, 2026: a right click on an item opens a menu of what can be done to it. It's on recipe cards on **Recipes** (open in a new tab, start cooking, plan it, edit, tags, select, delete), meals on **Plan**, pantry items, things on the list, and recipes in **Recently deleted**. Each menu has **Select**, which starts selecting with that item. The rules:
