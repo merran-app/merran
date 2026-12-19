@@ -34,7 +34,7 @@ For a change, ask explicitly—for example, “Suggest dinners for Monday and Tu
 
 | Proposal         | Action and result                                                                                                                                                                                                                                   |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Recipe edit      | **Review**, select the sections to keep, then apply them                                                                                                                                                                                            |
+| Recipe edit      | **Review**, select the sections to keep, correct any with **Edit suggestion**, then apply them                                                                                                                                                      |
 | New recipe       | **Save recipe** creates it in the household library                                                                                                                                                                                                 |
 | Meals            | **Add to the plan** adds the proposed entries                                                                                                                                                                                                       |
 | Shopping items   | **Add to the list** adds those items                                                                                                                                                                                                                |
@@ -60,7 +60,7 @@ Recipe edits group each changed line into one comparison: **Previously** beside 
 
 1. Run **Tidy up** on a recipe, or enable **Tidy up new recipes** in household AI settings to generate suggestions after imports.
 2. Open the recipe's suggestion or **Review**. Cooking notes can also produce proposed edits when AI is available.
-3. Compare the existing and suggested sections, deselect unwanted changes, then apply the chosen sections or **Dismiss**.
+3. Compare the existing and suggested sections, deselect unwanted changes, and choose **Edit suggestion** to correct a section's text. Then apply the chosen sections or **Dismiss**.
 
 If servings are missing, **Tidy up** can suggest an estimate based on the ingredient quantities and the kind of dish. Find it under **Servings and times** in the suggestion before deciding whether to apply it.
 

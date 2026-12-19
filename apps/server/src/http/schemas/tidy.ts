@@ -8,7 +8,7 @@ import {
 import { JOB_STATUSES, PROPOSAL_KINDS } from "../../database/entities/index.ts"
 import { IDS, RECIPE, TIMES } from "./examples.ts"
 import { ImportSchema } from "./import-history.ts"
-import { RecipeSchema } from "./recipes.ts"
+import { RecipeInputSchema, RecipeSchema } from "./recipes.ts"
 
 export const TidySectionSchema = z.enum(TIDY_SECTIONS).openapi("TidySection", {
   description:
@@ -171,11 +171,30 @@ export const TidyInputSchema = z
   })
   .openapi("TidyInput", { example: { sections: ["steps", "tags", "marks"] } })
 
+// A person's corrections are held to the same rules as the recipe editor,
+// so a corrected suggestion can't save what the editor would refuse.
+const editable = RecipeInputSchema.shape
+export const ProposalEditsSchema = z
+  .strictObject({
+    ingredients: editable.ingredients.removeDefault().optional(),
+    steps: editable.steps.removeDefault().optional(),
+    tags: editable.tags.removeDefault().optional(),
+    description: editable.description.optional(),
+    notes: editable.notes.optional(),
+  })
+  .openapi("ProposalEdits")
+
+export type ProposalEdits = z.output<typeof ProposalEditsSchema>
+
 export const ApplyInputSchema = z
   .object({
     sections: z.array(ProposalSectionSchema).optional().openapi({
       description:
         "For changes to a recipe: the sections to apply. The rest are skipped.",
+    }),
+    edits: ProposalEditsSchema.optional().openapi({
+      description:
+        "For changes to a recipe: the person's own text for sections they picked, applied instead of the suggestion's.",
     }),
   })
   .openapi("ApplyInput", { example: { sections: ["steps", "marks"] } })

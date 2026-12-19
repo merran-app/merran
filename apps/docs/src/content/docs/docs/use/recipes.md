@@ -110,6 +110,8 @@ Right-click a recipe card, or press and hold it on a phone, for **Open in a new 
 
 Optional **Tidy up** uses AI and asks you to review suggested changes. In alpha.5, **Tidy up** and a recipe’s **Review** button open a bottom drawer on mobile with a fixed heading and **Close** button; larger screens keep the dialog. Treat imported or inferred diet labels, nutrition, and costs as information to check: they depend on recognizable ingredients and available data, and are not guaranteed for every recipe.
 
+To correct a suggestion before you apply it, choose **Edit suggestion** beside its ingredients, steps, tags, description or notes, and change the text. Each ingredient, step or tag goes on a line of its own; a comma also separates tags. **Restore AI suggestion** puts the suggested text back. Only selected sections are applied, and Merran keeps a version of the recipe.
+
 ## Scale servings and change units
 
 1. Open the recipe's ingredient list.

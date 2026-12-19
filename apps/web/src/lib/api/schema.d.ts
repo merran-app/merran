@@ -2973,7 +2973,7 @@ export interface paths {
         put?: never;
         /**
          * Apply a suggestion
-         * @description Changes to a recipe apply the sections picked, as one change that keeps a version of how it was; the rest are skipped. A section changed since it was suggested is refused rather than overwritten, and the error says which. The assistant's other suggestions add what they say: a recipe, meals, things for the list, tastes, or a recipe from the web. API keys additionally need write access to the affected area: plan for meals/tastes, list for shopping items, imports for imports, and recipes otherwise. With an API key, it needs the `recipes: write` permission.
+         * @description Changes to a recipe apply the sections picked, as one change that keeps a version of how it was; the rest are skipped. `edits` gives the person's own text for picked sections, in place of what was suggested. A section changed since it was suggested is refused rather than overwritten, and the error says which. The assistant's other suggestions add what they say: a recipe, meals, things for the list, tastes, or a recipe from the web. API keys additionally need write access to the affected area: plan for meals/tastes, list for shopping items, imports for imports, and recipes otherwise. With an API key, it needs the `recipes: write` permission.
          */
         post: operations["applyProposal"];
         delete?: never;
@@ -15608,6 +15608,15 @@ export interface components {
         ApplyInput: {
             /** @description For changes to a recipe: the sections to apply. The rest are skipped. */
             sections?: components["schemas"]["ProposalSection"][];
+            edits?: components["schemas"]["ProposalEdits"];
+        };
+        /** @description For changes to a recipe: the person's own text for sections they picked, applied instead of the suggestion's. */
+        ProposalEdits: {
+            ingredients?: string[];
+            steps?: string[];
+            tags?: string[];
+            description?: string | null;
+            notes?: string | null;
         };
         /**
          * @example {
@@ -27786,7 +27795,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApplyResult"];
                 };
             };
-            /** @description Nothing picked. */
+            /** @description Nothing picked, or an edit to a section that isn't picked. */
             400: {
                 headers: {
                     [name: string]: unknown;

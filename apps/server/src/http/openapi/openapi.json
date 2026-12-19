@@ -12640,6 +12640,9 @@
               "$ref": "#/components/schemas/ProposalSection"
             },
             "description": "For changes to a recipe: the sections to apply. The rest are skipped."
+          },
+          "edits": {
+            "$ref": "#/components/schemas/ProposalEdits"
           }
         },
         "example": {
@@ -12648,6 +12651,52 @@
             "marks"
           ]
         }
+      },
+      "ProposalEdits": {
+        "type": "object",
+        "properties": {
+          "ingredients": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "maxItems": 300
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 5000
+            },
+            "maxItems": 200
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "maxItems": 30
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 2000
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 5000
+          }
+        },
+        "additionalProperties": false,
+        "description": "For changes to a recipe: the person's own text for sections they picked, applied instead of the suggestion's."
       },
       "RecipeList": {
         "type": "object",
@@ -32046,7 +32095,7 @@
           "Review"
         ],
         "summary": "Apply a suggestion",
-        "description": "Changes to a recipe apply the sections picked, as one change that keeps a version of how it was; the rest are skipped. A section changed since it was suggested is refused rather than overwritten, and the error says which. The assistant's other suggestions add what they say: a recipe, meals, things for the list, tastes, or a recipe from the web. API keys additionally need write access to the affected area: plan for meals/tastes, list for shopping items, imports for imports, and recipes otherwise. With an API key, it needs the `recipes: write` permission.",
+        "description": "Changes to a recipe apply the sections picked, as one change that keeps a version of how it was; the rest are skipped. `edits` gives the person's own text for picked sections, in place of what was suggested. A section changed since it was suggested is refused rather than overwritten, and the error says which. The assistant's other suggestions add what they say: a recipe, meals, things for the list, tastes, or a recipe from the web. API keys additionally need write access to the affected area: plan for meals/tastes, list for shopping items, imports for imports, and recipes otherwise. With an API key, it needs the `recipes: write` permission.",
         "security": [
           {
             "session": []
@@ -32092,7 +32141,7 @@
             }
           },
           "400": {
-            "description": "Nothing picked.",
+            "description": "Nothing picked, or an edit to a section that isn't picked.",
             "content": {
               "application/json": {
                 "schema": {
