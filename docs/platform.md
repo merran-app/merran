@@ -423,6 +423,8 @@ Right-to-left layout, decided November 9, 2026: the web app mirrors when `<html 
 
 October 19, 2026, included in alpha.5: forms, confirmations and other content opened through the web app's shared dialog components use a bottom drawer below 768px. The drawer can be dismissed by swiping down or tapping outside and keeps long content scrollable above the phone's safe area. At 768px and above, the same actions keep their existing dialogs. Screen-specific mobile drawers for assistant review, shopping and recipe work remain in place.
 
+The assistant uses the review dialog or phone drawer itself to scroll recipe proposals. Scrolling over the review header also moves through the proposal to the apply and dismiss actions.
+
 The assistant chat fits its phone drawer to the visual viewport as the keyboard opens, shifts or closes. The conversation scrolls between the header and the message box, so long replies leave room to type the next prompt. If the reader is already at the bottom, the latest reply stays in view as the keyboard opens again. Readers who have scrolled back keep their place.
 
 ## Context menus

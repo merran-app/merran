@@ -208,27 +208,23 @@ export function ProposalCard({
         )}
       </div>
       <Dialog open={reviewing} onOpenChange={setReviewing}>
-        <DialogContent className="flex max-h-[calc(92dvh-1rem)] flex-col gap-3 overflow-hidden sm:max-w-4xl">
-          <DialogHeader className="shrink-0 pe-8">
+        <DialogContent
+          className="max-h-[calc(92dvh-1rem)] gap-3 overflow-y-auto overscroll-contain sm:max-w-4xl"
+          tabIndex={0}
+        >
+          <DialogHeader className="pe-8">
             <DialogTitle>{proposal.recipe?.name}</DialogTitle>
             <DialogDescription>
               {t("recipes.tidy.reviewDescription")}
             </DialogDescription>
           </DialogHeader>
-          <div
-            role="region"
-            aria-label={t("recipes.tidy.review")}
-            tabIndex={0}
-            className="min-h-0 flex-auto overflow-y-auto overscroll-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
-          >
-            <ProposalReview
-              proposal={proposal}
-              onDone={() => {
-                setReviewing(false)
-                void refresh()
-              }}
-            />
-          </div>
+          <ProposalReview
+            proposal={proposal}
+            onDone={() => {
+              setReviewing(false)
+              void refresh()
+            }}
+          />
         </DialogContent>
       </Dialog>
     </div>
