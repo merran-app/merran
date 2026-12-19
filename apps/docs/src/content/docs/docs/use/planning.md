@@ -17,12 +17,12 @@ These steps follow the current repository implementation, pending fresh-install 
 
 ## Add a meal and set servings
 
-the recipe picker shows **Already planned** for recipes already added to the week you are choosing meals for, including its any-day pool and sides. Cooked meals still count; skipped meals do not. This badge also appears when you **Pick a side**, using the week selected in **When**. You can still select a recipe again for an intentional repeat. The picker shows 50 recipes at a time, with **Show more** at the end of the list.
+the recipe picker shows **Already planned** for recipes already added to the week you are choosing meals for, including its any-day pool and sides. Cooked meals still count; skipped meals do not. This badge also appears when you **Pick a side**, using the week of the selected slot. You can still select a recipe again for an intentional repeat. The picker shows 50 recipes at a time, with **Show more** at the end of the list.
 
 1. Open **Plan** and use the week controls to choose your week.
 2. On a day, choose **Add breakfast**, **Add lunch**, **Add dinner**, or **Add a snack**.
 3. Choose **A recipe**, search, and select a recipe. For leftovers or eating out, choose **A note** instead and enter the text.
-4. Open the meal's menu and choose **Move or change** to adjust **When**, **Meal**, **Servings**, an optional **With** recipe, or **Note**. Choose **Save**.
+4. Open the meal's menu and choose **Move or change**. Pick a meal slot on a day card or in **This week, any day**. Scroll down for later weeks or choose **Earlier weeks** to look back. You can also edit **Servings**, an optional **With** recipe, or **Note**. Choose **Save**.
 
 **Expected result:** the meal appears in its day and meal slot. Leaving servings empty uses the recipe's count. Meal servings determine ingredient amounts for shopping; changing the recipe page's display alone is not a change to this plan entry.
 
@@ -80,7 +80,7 @@ drag a meal's move handle (the arrow over its photo) from **This week, any day**
 
 Dropping into an empty slot moves immediately. If a dated slot already has dishes, choose **Swap with** one of them to trade places, **Move alongside** to add it next to them, or **Cancel**. A swap sends the other dish to where yours was; a dish swapped into **This week, any day** keeps its meal type. Moved and swapped meals keep their servings, side, note and cooked/skipped status, and can go anywhere regardless of the destination's theme night. Returning to the pool keeps its meal type.
 
-For a destination picker, tap the handle or focus it and press Enter, then select **When** and **Meal** and choose **Move**. If that meal already has dishes, you get the same **Swap with** and **Move alongside** choice. Bulk **Move** remains available when selecting several meals and always moves them alongside. Moves and swaps appear immediately while saving; a failed save restores their previous locations and shows an error. Successful moves and swaps offer **Undo**, which also updates immediately. They preserve existing shopping quantities and checked items.
+Tap the move handle, or focus it and press Enter, to open the day cards. Pick a slot on a day or in **This week, any day**, then choose **Move**. Scroll down for later weeks or choose **Earlier weeks** to look back. If the slot already has dishes, choose **Swap with** or **Move alongside**. When moving several selected meals, use **When** and **Meal** in bulk **Move**. Moves and swaps appear immediately while saving. A failed save restores the previous locations and shows an error. Successful moves and swaps offer **Undo** and preserve existing shopping quantities and checked items.
 
 To change the order of a meal's dishes, drag one by its handle within the same meal: a line shows where it will go. Or open its menu and choose **Move up** or **Move down**. In **This week, any day**, dishes are ordered within each meal type.
 
