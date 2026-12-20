@@ -15068,7 +15068,9 @@ export interface components {
          *             "marks"
          *           ],
          *           "note": null,
-         *           "payload": null,
+         *           "payload": {
+         *             "language": "en"
+         *           },
          *           "chat": null,
          *           "before": {
          *             "steps": [
@@ -15129,7 +15131,9 @@ export interface components {
          *         "marks"
          *       ],
          *       "note": null,
-         *       "payload": null,
+         *       "payload": {
+         *         "language": "en"
+         *       },
          *       "chat": null,
          *       "before": {
          *         "steps": [
@@ -15182,7 +15186,7 @@ export interface components {
             sections: components["schemas"]["ProposalSection"][];
             /** @description The cooking note it came from, for one made from a note. */
             note: string | null;
-            /** @description What an assistant's suggestion adds, by kind: `recipe` (a recipe, as the editor writes one), `meals` (meals for the plan), `items` (lines for the list), tastes to remember (`avoid`, `diets`, `weeknightMinutes`), a recipe page to import (`url`, `name`, `site`, `photo`, `minutes`, `why`), or a stand-in for an ingredient (`ingredientId`, `insteadOf`, `lines`, `note`, `steps`), which applying saves to the recipe. Null for changes to a recipe's sections. */
+            /** @description What an assistant's suggestion adds, by kind: `recipe` (a recipe, as the editor writes one), `meals` (meals for the plan), `items` (lines for the list), tastes to remember (`avoid`, `diets`, `weeknightMinutes`), a recipe page to import (`url`, `name`, `site`, `photo`, `minutes`, `why`), or a stand-in for an ingredient (`ingredientId`, `insteadOf`, `lines`, `note`, `steps`), which applying saves to the recipe. A tidy-up's has `language`: the one its summary is written in, that of the person who asked. Null for other changes to a recipe's sections. */
             payload: {
                 [key: string]: unknown;
             } | null;
@@ -15244,7 +15248,9 @@ export interface components {
          *           "marks"
          *         ],
          *         "note": null,
-         *         "payload": null,
+         *         "payload": {
+         *           "language": "en"
+         *         },
          *         "chat": null,
          *         "before": {
          *           "steps": [
@@ -16460,7 +16466,9 @@ export interface components {
          *           "marks"
          *         ],
          *         "note": null,
-         *         "payload": null,
+         *         "payload": {
+         *           "language": "en"
+         *         },
          *         "chat": null,
          *         "before": {
          *           "steps": [
@@ -17033,7 +17041,9 @@ export interface components {
          *           "marks"
          *         ],
          *         "note": null,
-         *         "payload": null,
+         *         "payload": {
+         *           "language": "en"
+         *         },
          *         "chat": null,
          *         "before": {
          *           "steps": [

@@ -21,6 +21,7 @@ import {
 } from "./queries"
 
 import { LineChanges } from "./line-changes"
+import { summaryOf } from "./proposal-summary"
 import {
   editableText,
   editErrors,
@@ -52,7 +53,7 @@ export function ProposalReview({
   beside?: React.ReactNode
   className?: string
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const refreshReview = useRefreshReview()
   const refreshRecipes = useRefreshRecipes()
   const [picked, setPicked] = React.useState<Set<ProposalSection>>(
@@ -137,7 +138,9 @@ export function ProposalReview({
           {t("recipes.review.fromNote", { note: proposal.note })}
         </blockquote>
       )}
-      <p className="text-sm text-muted-foreground">{proposal.summary}</p>
+      <p className="text-sm text-muted-foreground">
+        {summaryOf(proposal, i18n.resolvedLanguage ?? i18n.language, t)}
+      </p>
       {proposal.recipe && <PossibleDuplicates recipe={proposal.recipe.id} />}
       <ul className="grid gap-3">
         {proposal.sections.map((section) => {

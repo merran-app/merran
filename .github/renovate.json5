@@ -54,5 +54,15 @@
       matchUpdateTypes: ["major"],
       enabled: false,
     },
+    // Postgres keeps its data in a folder for each major version, so an
+    // install that pulled the next major would start on an empty database.
+    // Moving to it takes pg_upgrade or a dump and restore, written up for
+    // people who run Merran: a decision of its own too.
+    {
+      matchDatasources: ["docker"],
+      matchPackageNames: ["postgres"],
+      matchUpdateTypes: ["major"],
+      enabled: false,
+    },
   ],
 }
