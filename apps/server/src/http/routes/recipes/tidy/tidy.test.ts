@@ -234,6 +234,24 @@ describe("tidying a recipe", () => {
     expect((await review()).total).toBe(1)
   })
 
+  test("keeps the recipe's language, and sums up in the asker's", async () => {
+    const first = await (await tidyUp("mushroom-risotto", ["steps"])).json()
+    expect(system()).toContain("Never translate it.")
+    expect(system()).toContain("Write the summary in English.")
+    expect(first.proposal.payload).toEqual({ language: "en" })
+
+    await kyle.patch("/api/auth/me/language", { language: "de" })
+    try {
+      const { proposal } = await (
+        await tidyUp("mushroom-risotto", ["steps"])
+      ).json()
+      expect(system()).toContain("Write the summary in German.")
+      expect(proposal.payload).toEqual({ language: "de" })
+    } finally {
+      await kyle.patch("/api/auth/me/language", { language: null })
+    }
+  })
+
   test("applies the sections picked, keeping a version", async () => {
     const { proposal } = await (await tidyUp("mushroom-risotto")).json()
     const res = await kyle.post(`/api/proposals/${proposal.id}/apply`, {

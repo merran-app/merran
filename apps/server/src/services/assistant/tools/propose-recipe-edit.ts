@@ -17,7 +17,7 @@ export function proposeRecipeEditTool({
 }: Pick<ToolContext, "fork" | "propose">) {
   return tool({
     description:
-      "Suggest changes to a recipe in the library: a swap, a scaled batch, an extra step, notes. Give the whole new list for a list you change, keeping its other lines word for word, and null for anything that stays as it is. It's a card they apply.",
+      "Suggest changes to a recipe in the library: a swap, a scaled batch, an extra step, notes. Give the whole new list for a list you change, keeping its other lines word for word, and null for anything that stays as it is. Write in the recipe's own language unless they asked for a translation. It's a card they apply.",
     inputSchema: z.object({
       recipe: z.string().describe("Its id or name."),
       summary: z

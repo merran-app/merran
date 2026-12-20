@@ -2149,6 +2149,7 @@
       "waiting_one": "{{count}} Vorschlag zur Prüfung.",
       "waiting_other": "{{count}} Vorschläge zur Prüfung.",
       "waitingHere": "Vorschläge zur Optimierung dieses Rezepts: {{summary}}",
+      "changes": "Betrifft {{sections}}.",
       "picked_one": "{{count}} Rezept wird optimiert. Die Vorschläge findest du unter „Vorschläge prüfen“.",
       "picked_other": "{{count}} Rezepte werden optimiert. Die Vorschläge findest du unter „Vorschläge prüfen“.",
       "runs": {
