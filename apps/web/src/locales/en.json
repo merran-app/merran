@@ -1931,7 +1931,7 @@
     "photo": {
       "add": "Add a photo",
       "complete": "Add a recipe photo",
-      "completeHint": "Your recipe is already saved. You can upload your own photo or go straight to the recipe.",
+      "completeFor": "{{name}} is saved. You can add a photo of your own now, or carry on without one.",
       "skip": "Continue without a photo",
       "uploadOwn": "Upload your own photo",
       "change": "Change photo",

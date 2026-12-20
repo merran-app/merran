@@ -102,7 +102,10 @@ export function ImportPage({ importId }: { importId: string }) {
   const going = isGoing(data)
   const { title, detail } = titleOf(data)
   const can = importActions(data)
-  const withoutPhoto = pages.cameInWithoutPhoto !== undefined
+  // Missing photos is for what's left once an import is done: not while
+  // it goes, nor once Undo has taken everything back.
+  const photosToAdd = !going && data.added > data.undone
+  const withoutPhoto = photosToAdd && pages.cameInWithoutPhoto !== undefined
   const cameIn = withoutPhoto ? data.cameInWithoutPhoto : data.cameIn
   const cameInOffset =
     (withoutPhoto ? pages.cameInWithoutPhoto : pages.cameIn) ?? 0
@@ -257,7 +260,7 @@ export function ImportPage({ importId }: { importId: string }) {
         <CameIn
           page={cameIn}
           busy={busy || query.isPlaceholderData}
-          showPhotoFilter={!going && data.added > 0}
+          photosToAdd={photosToAdd}
           withoutPhoto={withoutPhoto}
           onPhotoFilterChange={(checked) =>
             setPages((now) => ({
@@ -483,11 +486,13 @@ function LinkList({ items }: { items: ImportDetail["items"] }) {
   )
 }
 
+type CameInRecipe = ImportDetail["cameIn"]["items"][number]["recipe"]
+
 /** The recipes it brought in, each to tick and delete. */
 function CameIn({
   page,
   busy,
-  showPhotoFilter,
+  photosToAdd,
   withoutPhoto,
   onPhotoFilterChange,
   onPhotoUploaded,
@@ -496,7 +501,8 @@ function CameIn({
 }: {
   page: ImportDetail["cameIn"] | undefined
   busy: boolean
-  showPhotoFilter: boolean
+  /** Finished, with recipes left: those without a photo can get one. */
+  photosToAdd: boolean
   withoutPhoto: boolean
   onPhotoFilterChange: (checked: boolean) => void
   onPhotoUploaded: () => Promise<unknown>
@@ -505,10 +511,10 @@ function CameIn({
 }) {
   const { t } = useTranslation()
   const [ticked, setTicked] = React.useState<ReadonlySet<string>>(new Set())
-  const [photoRecipeId, setPhotoRecipeId] = React.useState<string>()
+  const [addingPhoto, setAddingPhoto] = React.useState<CameInRecipe>()
   // Those in Recently deleted already can't be deleted again.
   const items = page?.items.filter((item) => !item.recipe.deleted) ?? []
-  if (!showPhotoFilter && items.length === 0) return null
+  if (!photosToAdd && items.length === 0) return null
 
   function toggle(id: string, on: boolean) {
     setTicked((now) => {
@@ -521,7 +527,7 @@ function CameIn({
 
   return (
     <Section title={t("imports.cameIn")}>
-      {showPhotoFilter && (
+      {photosToAdd && (
         <label className="flex w-fit items-center gap-2 text-sm">
           <Checkbox
             checked={withoutPhoto}
@@ -559,27 +565,15 @@ function CameIn({
                 />
               )}
               <RecipeLink recipe={recipe} />
-              {!recipe.photo && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="ms-auto shrink-0"
-                  disabled={withoutPhoto && busy}
-                  onClick={
-                    withoutPhoto ? () => setPhotoRecipeId(recipe.id) : undefined
-                  }
-                  render={
-                    withoutPhoto ? undefined : (
-                      <Link
-                        to="/recipes/$slug"
-                        params={{ slug: recipe.slug }}
-                        search={{ addPhoto: true }}
-                      />
-                    )
-                  }
-                >
-                  {t("recipes.photo.complete")}
-                </Button>
+              {photosToAdd && !recipe.photo && (
+                <AddPhoto
+                  recipe={recipe}
+                  // Filtered, the step opens here, so the next one is a
+                  // tap away; in the full list it opens on the recipe.
+                  here={withoutPhoto}
+                  disabled={busy}
+                  onAdd={() => setAddingPhoto(recipe)}
+                />
               )}
             </li>
           ))}
@@ -600,13 +594,62 @@ function CameIn({
         )}
         {pager}
       </div>
-      {photoRecipeId && (
+      {addingPhoto && (
         <ImportedRecipePhoto
-          recipeId={photoRecipeId}
+          recipe={addingPhoto}
           onUploaded={onPhotoUploaded}
-          onClose={() => setPhotoRecipeId(undefined)}
+          onClose={() => setAddingPhoto(undefined)}
         />
       )}
     </Section>
+  )
+}
+
+/**
+ * Add a recipe photo, beside a recipe that came in without one: the step
+ * here, or on the recipe's own page.
+ */
+function AddPhoto({
+  recipe,
+  here,
+  disabled,
+  onAdd,
+}: {
+  recipe: CameInRecipe
+  here: boolean
+  disabled: boolean
+  onAdd: () => void
+}) {
+  const { t } = useTranslation()
+
+  if (here) {
+    return (
+      <Button
+        variant="ghost"
+        size="sm"
+        className="ms-auto shrink-0"
+        disabled={disabled}
+        onClick={onAdd}
+      >
+        {t("recipes.photo.complete")}
+      </Button>
+    )
+  }
+
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      className="ms-auto shrink-0"
+      render={
+        <Link
+          to="/recipes/$slug"
+          params={{ slug: recipe.slug }}
+          search={{ addPhoto: true }}
+        />
+      }
+    >
+      {t("recipes.photo.complete")}
+    </Button>
   )
 }

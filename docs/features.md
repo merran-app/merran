@@ -115,7 +115,7 @@ Keep this page current: when a feature is built, changed, planned or dropped, up
 | Paste many links at once | Key | Built | Runs in the background |
 | Every import in one place: what came in, what didn't, Undo | Key | Built | Built November 15, 2026 ([what it built](performance.md#what-slice-3-built)): Recipes → ⋯ → Imports lists links, collections, Mealie, Paprika and Merran imports, and a single link or video that went on in the background, for 90 days; each shows the recipes it brought in to check and delete, what was already here, what didn't come in and why with Try again, Undo to Recently deleted (untick any to keep) and Restore, a hundred at a time. Whoever started an import is told when it's in, with View. On finished imports, **Missing photos** filters the recipes that came in and lets people add photos from the results |
 | Import from text, photos, PDFs, or pages with no recipe data | Headline | Built | AI; any model that reads images and PDFs, or the household's model for photos and PDFs |
-| Add a photo after an import | Detail | Built | A recipe saved without a photo offers upload or Continue without a photo. Background import results link to the same step. |
+| Add a photo after an import | Detail | Built | A recipe saved without a photo, and with no AI photo coming, offers Upload your own photo or Continue without a photo. Finished imports' results offer the same step, and Missing photos filters to the recipes that need one ([performance.md](performance.md#the-imports-page)) |
 | Move from Mealie: a backup file, an export, or connecting to it | Headline | Built | |
 | Import from Paprika | Key | Built | |
 | Merran export and import of a whole household | Key | Built | |

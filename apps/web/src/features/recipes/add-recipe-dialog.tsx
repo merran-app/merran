@@ -28,6 +28,7 @@ import { importStarted, useStartedNotice } from "@/features/imports/started"
 import { api, ApiError, unwrap } from "@/lib/api/client"
 
 import { FromPhotos } from "./import/from-photos"
+import { wantsPhoto } from "./imported-recipe-photo"
 import { PasteText } from "./import/paste-text"
 import { useRefreshRecipes, type Recipe } from "./queries"
 import { SeveralLinks } from "./several-links"
@@ -89,30 +90,36 @@ export function AddRecipeDialog({ trigger }: { trigger?: React.ReactElement }) {
     )
   }
 
+  /**
+   * Says it's in and, unless the dialog was closed meanwhile, opens it. A
+   * recipe without a photo opens on the step to add one; one the dialog
+   * no longer waits for offers it from the toast instead.
+   */
   async function imported(
     recipe: Recipe,
     message: string,
     openRecipe: boolean
   ) {
+    const addPhoto = wantsPhoto(recipe)
+    const offerPhoto = addPhoto && !openRecipe
     toast.success(message, {
-      action:
-        recipe.photo || openRecipe
-          ? undefined
-          : {
-              label: t("recipes.photo.complete"),
-              onClick: () =>
-                void navigate({
-                  to: "/recipes/$slug",
-                  params: { slug: recipe.slug },
-                  search: { addPhoto: true },
-                }),
-            },
+      action: offerPhoto
+        ? {
+            label: t("recipes.photo.complete"),
+            onClick: () =>
+              void navigate({
+                to: "/recipes/$slug",
+                params: { slug: recipe.slug },
+                search: { addPhoto: true },
+              }),
+          }
+        : undefined,
     })
     if (openRecipe) {
       await navigate({
         to: "/recipes/$slug",
         params: { slug: recipe.slug },
-        search: recipe.photo ? {} : { addPhoto: true },
+        search: addPhoto ? { addPhoto: true } : {},
       })
     }
   }

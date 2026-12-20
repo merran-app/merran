@@ -1929,7 +1929,7 @@
     "photo": {
       "add": "Foto hinzufügen",
       "complete": "Rezeptfoto ergänzen",
-      "completeHint": "Dein Rezept ist bereits gespeichert. Du kannst ein eigenes Foto hochladen oder direkt zum Rezept wechseln.",
+      "completeFor": "{{name}} ist gespeichert. Du kannst jetzt ein eigenes Foto hinzufügen oder ohne Foto weitermachen.",
       "skip": "Ohne Foto weiter",
       "uploadOwn": "Eigenes Foto hochladen",
       "change": "Foto ändern",
