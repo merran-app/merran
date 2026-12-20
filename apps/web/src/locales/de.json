@@ -2167,7 +2167,17 @@
         "failed_one": "{{count}} Rezept konnte nicht optimiert werden.",
         "failed_other": "{{count}} Rezepte konnten nicht optimiert werden.",
         "stopped": "Optimierung vorzeitig beendet: {{why}}",
-        "cancelled": "Die Optimierung wurde gestoppt."
+        "cancelled": "Die Optimierung wurde gestoppt.",
+        "whichFailed": "Welche",
+        "reviewOne": "Einzeln prüfen",
+        "reviewTitle": "Einzeln prüfen",
+        "reviewDescription": "Übernimm oder verwirf jeden Vorschlag, oder überspring ihn vorerst. Übersprungene warten weiter unter Prüfen.",
+        "skip": "Vorerst überspringen",
+        "nextComing": "Das nächste Rezept wird optimiert…",
+        "skippedLeft_one": "Das war der letzte. {{count}} hast du übersprungen, er wartet noch.",
+        "skippedLeft_other": "Das war der letzte. {{count}} hast du übersprungen, sie warten noch.",
+        "backToSkipped": "Zu den übersprungenen",
+        "allDone": "Das waren alle Vorschläge aus diesem Durchlauf."
       },
       "library": {
         "button_one": "{{count}} Rezept optimieren",

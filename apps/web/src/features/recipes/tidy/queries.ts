@@ -11,6 +11,7 @@ export type Proposal = Schemas["Proposal"]
 export type TidySection = Schemas["TidySection"]
 export type ProposalSection = Schemas["ProposalSection"]
 export type TidyRun = Schemas["TidyRun"]
+export type TidyRunReview = Schemas["TidyRunReview"]
 export type TidyValues = Schemas["TidyValues"]
 
 const isGoing = (run: TidyRun) =>
@@ -23,6 +24,25 @@ export const tidyRunsQuery = queryOptions({
   refetchInterval: (query) =>
     query.state.data?.runs.some(isGoing) ? followEvery(2000) : false,
 })
+
+/**
+ * A run's next suggestion, or the next after one skipped for now; checked
+ * often while the run goes on, as more arrive.
+ */
+export const tidyRunReviewQuery = (runId: string, after?: string) =>
+  queryOptions({
+    queryKey: ["review", "run", runId, after ?? null],
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/recipes/tidy/{runId}/review", {
+          params: { path: { runId }, query: after ? { after } : {} },
+        })
+      ),
+    refetchInterval: (query) => {
+      const run = query.state.data?.run
+      return run && isGoing(run) ? followEvery(2000) : false
+    },
+  })
 
 /** The run going, if there is one. */
 export const runGoing = (runs: readonly TidyRun[] | undefined) =>
