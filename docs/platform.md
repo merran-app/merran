@@ -486,3 +486,12 @@ Decided and built for [#151](https://github.com/merran-app/merran/issues/151) ([
 - **Only in sections being applied,** and only for changes to a recipe: a new recipe, meals or things for the list are taken or left as they are.
 - **Still refused when the recipe changed.** Corrections change what's applied, never what it was suggested against.
 - **The suggestion keeps what was applied.** Once applied, a corrected suggestion shows the person's text rather than the AI's, as its card in the assistant does. The version it keeps is labelled as the suggestion's (Tidy up, or an edit), as before.
+
+### A run's suggestions one at a time — December 19, 2026
+
+Decided for [#153](https://github.com/merran-app/merran/pull/153), built on its **Review one at a time**: a tidy-up run, of the whole library or of recipes picked, can be gone through one suggestion after another from its card in Review, rather than as a long list.
+
+- **In the order the run made them,** with the recipe's name and how many of the run's suggestions are waiting. Each is applied, corrected or dismissed as anywhere else; the next turns up as the run goes on.
+- **Skip for now leaves it waiting,** in Review as before, and moves on. At the end, the skipped ones are offered again from the first. #153's Skip dismissed the suggestion instead.
+- **A run names the recipes it couldn't tidy,** under **Which ones**, rather than only counting them.
+- **Not taken from #153:** applying a run's suggestions by themselves, which goes against principle 6 (the AI proposes, people apply); bulk translation, which waits with translations until after 0.1; and checking recipes again once they're edited, which would offer again the rewrites people had already turned down. Library runs still look only at recipes tidy up hasn't seen.

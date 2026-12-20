@@ -610,6 +610,43 @@ describe("tidying many recipes", () => {
     )
   })
 
+  test("can be gone through one at a time", async () => {
+    const { runs } = await (await kyle.get("/api/recipes/tidy")).json()
+    const path = `/api/recipes/tidy/${runs[0].id}/review`
+    const next = async (after?: string) =>
+      (await kyle.get(after ? `${path}?after=${after}` : path)).json()
+
+    const first = await next()
+    expect(first.run.id).toBe(runs[0].id)
+    expect(first.waiting).toBe(4)
+    // Skipped for now, it's the one after; the skipped one still waits.
+    const second = await next(first.proposal.id)
+    expect(second.proposal.id).not.toBe(first.proposal.id)
+    expect(second.waiting).toBe(4)
+
+    await kyle.post(`/api/proposals/${second.proposal.id}/dismiss`)
+    const again = await next()
+    expect(again.proposal.id).toBe(first.proposal.id)
+    expect(again.waiting).toBe(3)
+
+    // Past the last, there's nothing more.
+    let after = first.proposal.id
+    let seen = 1
+    for (
+      let page = await next(after);
+      page.proposal;
+      page = await next(after)
+    ) {
+      after = page.proposal.id
+      seen++
+    }
+    expect(seen).toBe(3)
+
+    expect((await kyle.get("/api/recipes/tidy/not-a-run/review")).status).toBe(
+      404
+    )
+  })
+
   test("or just the ones picked, by anyone", async () => {
     const fish = await recipe("fish-pie")
     tidy = () => NOTHING
@@ -637,6 +674,9 @@ describe("tidying many recipes", () => {
       failed: 3,
       stopped: expect.stringContaining("couldn't be read"),
     })
+    expect(
+      runs[0].failedRecipes.map((failed: { name: string }) => failed.name)
+    ).toEqual(["Plain Rice", "Fish Pie", "Lamb Stew"])
     tidy = () => TIDIED
   })
 })

@@ -34,6 +34,7 @@ import {
   useProposals,
   type Proposal,
 } from "@/features/recipes/tidy/queries"
+import { TidyRunReview } from "@/features/recipes/tidy/tidy-run-review"
 import {
   TidyLibraryButton,
   TidyRunCard,
@@ -56,6 +57,7 @@ function Review() {
   const total = proposals.data?.pages[0]?.total ?? 0
   const going = runGoing(runs.data?.runs)
   const latest = going ?? runs.data?.runs[0]
+  const [reviewing, setReviewing] = React.useState<string | null>(null)
   const untidied = runs.data?.untidied ?? 0
 
   return (
@@ -84,7 +86,12 @@ function Review() {
       />
 
       <div className="grid gap-4">
-        {latest && <TidyRunCard run={latest} />}
+        {latest && (
+          <TidyRunCard run={latest} onReview={() => setReviewing(latest.id)} />
+        )}
+        {reviewing && (
+          <TidyRunReview runId={reviewing} onClose={() => setReviewing(null)} />
+        )}
 
         {proposals.isPending ? (
           <div className="grid gap-3">

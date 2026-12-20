@@ -10,6 +10,7 @@ import {
 import { forHousehold, HOUSEHOLD_FILTER } from "../../../database/scope.ts"
 import { ACTIVE, enqueue } from "../../jobs/jobs.ts"
 import { JobStopped, type JobHandler } from "../../jobs/runner.ts"
+import { describeProposal } from "../../proposals/views.ts"
 import { appLink, recipeRef } from "../../webhooks/payloads.ts"
 import { record } from "../../webhooks/record.ts"
 import { proposeTidy } from "./tidy.ts"
@@ -43,6 +44,10 @@ const Counts = z.object({
   /** Recipes it found nothing to change in. */
   fine: z.number(),
   failed: z.number(),
+  /** The recipes it couldn't tidy; runs from before kept only a count. */
+  failedRecipes: z
+    .array(z.object({ id: z.string(), name: z.string() }))
+    .default([]),
   /** Why it stopped before the end, when it did. */
   stopped: z.string().nullable(),
 })
@@ -54,6 +59,7 @@ const counting = (total: number): Counts => ({
   suggested: 0,
   fine: 0,
   failed: 0,
+  failedRecipes: [],
   stopped: null,
 })
 
@@ -89,13 +95,13 @@ export const tidyRunJob: JobHandler = {
     const recipes = await em.find(
       Recipe,
       ids ? { id: { $in: ids } } : { tidiedAt: null },
-      { fields: ["id"], orderBy: { createdAt: "asc", id: "asc" } }
+      { fields: ["id", "name"], orderBy: { createdAt: "asc", id: "asc" } }
     )
     const counts = counting(recipes.length)
     await progress(0, counts.total, counts)
     let inARow = 0
 
-    for (const { id } of recipes) {
+    for (const { id, name } of recipes) {
       if (signal.aborted) throw new JobStopped()
       try {
         // A fresh view for each, so a long run doesn't hold every recipe.
@@ -111,6 +117,7 @@ export const tidyRunJob: JobHandler = {
         // Stopped while it was on this one, which didn't fail.
         if (signal.aborted) throw err
         counts.failed++
+        counts.failedRecipes.push({ id, name })
         inARow++
         if (stopsTheRun(err)) {
           counts.stopped = (err as AppError).message
@@ -307,4 +314,45 @@ export async function findTidyRun(
     throw new AppError("not_found", "run_not_found", "There's no such run.")
   }
   return job
+}
+
+/**
+ * A run's suggestions one at a time, in the order it made them: the first
+ * still waiting, or the first after one skipped for now. Those for a recipe
+ * deleted since aren't counted.
+ */
+export async function nextFromTidyRun(
+  em: EntityManager,
+  job: Job,
+  after?: string
+) {
+  const waiting = {
+    job: job.id,
+    status: "pending",
+    recipe: { deletedAt: null },
+  } as const
+  const skipped = after
+    ? await em.findOne(Proposal, { id: after, job: job.id })
+    : null
+  const next = skipped
+    ? {
+        ...waiting,
+        $or: [
+          { createdAt: { $gt: skipped.createdAt } },
+          { createdAt: skipped.createdAt, id: { $gt: skipped.id } },
+        ],
+      }
+    : waiting
+  const [proposal, count] = await Promise.all([
+    em.findOne(Proposal, next, {
+      populate: ["recipe"],
+      orderBy: { createdAt: "asc", id: "asc" },
+    }),
+    em.count(Proposal, waiting),
+  ])
+  return {
+    run: describeTidyRun(job),
+    proposal: proposal ? describeProposal(proposal) : null,
+    waiting: count,
+  }
 }

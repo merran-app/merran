@@ -3426,6 +3426,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/recipes/tidy/{runId}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A tidy up run's next suggestion
+         * @description Its suggestions one at a time, in the order it made them, to apply or dismiss as usual. Pass the one skipped for now as `after` to get the one after it; the skipped one stays in Review. While the run goes on, the next may not be there yet. With an API key, it needs the `recipes: read` permission.
+         */
+        get: operations["nextFromTidyRun"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/recipes/tidy/{runId}/stop": {
         parameters: {
             query?: never;
@@ -16341,6 +16361,7 @@ export interface components {
          *           "suggested": 9,
          *           "fine": 3,
          *           "failed": 0,
+         *           "failedRecipes": [],
          *           "stopped": null,
          *           "startedAt": "2026-10-01T17:30:00.000Z",
          *           "finishedAt": null
@@ -16364,6 +16385,7 @@ export interface components {
          *       "suggested": 9,
          *       "fine": 3,
          *       "failed": 0,
+         *       "failedRecipes": [],
          *       "stopped": null,
          *       "startedAt": "2026-10-01T17:30:00.000Z",
          *       "finishedAt": null
@@ -16382,6 +16404,11 @@ export interface components {
             /** @description Recipes with nothing to change. */
             fine: number;
             failed: number;
+            /** @description The recipes it couldn't tidy. */
+            failedRecipes: {
+                id: string;
+                name: string;
+            }[];
             /** @description Why it stopped before the end, when it did: no AI, this month's limit, no credit, or three failures in a row. */
             stopped: string | null;
             /** Format: date-time */
@@ -16400,6 +16427,83 @@ export interface components {
         TidyRunInput: {
             /** @description The recipes to tidy. Left out, every recipe not tidied yet, which only household admins can start. */
             ids?: string[];
+        };
+        /**
+         * @example {
+         *       "run": {
+         *         "id": "0199e8b0-5a10-7a01-8b00-00000000002a",
+         *         "status": "running",
+         *         "library": true,
+         *         "total": 52,
+         *         "done": 12,
+         *         "suggested": 9,
+         *         "fine": 3,
+         *         "failed": 0,
+         *         "failedRecipes": [],
+         *         "stopped": null,
+         *         "startedAt": "2026-10-01T17:30:00.000Z",
+         *         "finishedAt": null
+         *       },
+         *       "proposal": {
+         *         "id": "0199e8b0-5a10-7a01-8b00-000000000029",
+         *         "kind": "tidy",
+         *         "status": "pending",
+         *         "resolvedAt": null,
+         *         "recipe": {
+         *           "id": "0199e8b0-5a10-7a01-8b00-000000000006",
+         *           "slug": "lemon-chicken",
+         *           "name": "Lemon Chicken"
+         *         },
+         *         "summary": "Split a long step and marked the chicken as needed.",
+         *         "sections": [
+         *           "steps",
+         *           "marks"
+         *         ],
+         *         "note": null,
+         *         "payload": null,
+         *         "chat": null,
+         *         "before": {
+         *           "steps": [
+         *             "Rub the chicken with lemon and garlic, then roast it at 200°C for 40 minutes until golden. Enjoy!"
+         *           ],
+         *           "marks": [
+         *             {
+         *               "line": "2 lb chicken thighs",
+         *               "mark": null
+         *             },
+         *             {
+         *               "line": "2 lemons, juiced",
+         *               "mark": null
+         *             }
+         *           ]
+         *         },
+         *         "after": {
+         *           "steps": [
+         *             "Rub the chicken with lemon and garlic.",
+         *             "Roast at 200°C for 40 minutes, until golden."
+         *           ],
+         *           "marks": [
+         *             {
+         *               "line": "2 lb chicken thighs",
+         *               "mark": "needed"
+         *             },
+         *             {
+         *               "line": "2 lemons, juiced",
+         *               "mark": "needed"
+         *             }
+         *           ]
+         *         },
+         *         "createdAt": "2026-10-01T17:30:00.000Z"
+         *       },
+         *       "waiting": 9
+         *     }
+         */
+        TidyRunReview: {
+            run: components["schemas"]["TidyRun"];
+            /** @description The next of its suggestions still waiting. Null when there are none after the one skipped, or none yet while it goes on. */
+            proposal: components["schemas"]["Proposal"] | null;
+            /** @description How many of its suggestions are waiting, skipped ones too. */
+            waiting: number;
         };
         /**
          * @example {
@@ -29315,6 +29419,58 @@ export interface operations {
             };
             /** @description Not allowed. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    nextFromTidyRun: {
+        parameters: {
+            query?: {
+                /** @description A suggestion skipped for now: the next one after it. Left out, the run's first still waiting. */
+                after?: string;
+            };
+            header?: never;
+            path: {
+                runId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Its next suggestion, if any. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TidyRunReview"];
+                };
+            };
+            /** @description Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not allowed. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No such run in this household. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

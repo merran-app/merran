@@ -227,6 +227,7 @@ const RUN = {
   suggested: 9,
   fine: 3,
   failed: 0,
+  failedRecipes: [],
   stopped: null,
   startedAt: TIMES.created,
   finishedAt: null,
@@ -248,6 +249,9 @@ export const TidyRunSchema = z
       .number()
       .openapi({ description: "Recipes with nothing to change." }),
     failed: z.number(),
+    failedRecipes: z
+      .array(z.object({ id: z.string(), name: z.string() }))
+      .openapi({ description: "The recipes it couldn't tidy." }),
     stopped: z.string().nullable().openapi({
       description:
         "Why it stopped before the end, when it did: no AI, this month's limit, no credit, or three failures in a row.",
@@ -282,3 +286,25 @@ export const TidyRunParam = z.object({
     .string()
     .openapi({ param: { name: "runId", in: "path" }, example: IDS.tidyRun }),
 })
+
+export const TidyRunReviewQuerySchema = z.object({
+  after: z.uuid().optional().openapi({
+    description:
+      "A suggestion skipped for now: the next one after it. Left out, the run's first still waiting.",
+  }),
+})
+
+export const TidyRunReviewSchema = z
+  .object({
+    run: TidyRunSchema,
+    proposal: z.union([ProposalSchema, z.null()]).openapi({
+      description:
+        "The next of its suggestions still waiting. Null when there are none after the one skipped, or none yet while it goes on.",
+    }),
+    waiting: z.number().openapi({
+      description: "How many of its suggestions are waiting, skipped ones too.",
+    }),
+  })
+  .openapi("TidyRunReview", {
+    example: { run: RUN, proposal: PROPOSAL, waiting: 9 },
+  })

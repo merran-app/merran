@@ -62,6 +62,8 @@ Recipe edits group each changed line into one comparison: **Previously** beside 
 2. Open the recipe's suggestion or **Review**. Cooking notes can also produce proposed edits when AI is available.
 3. Compare the existing and suggested sections, deselect unwanted changes, and choose **Edit suggestion** to correct a section's text. Then apply the chosen sections or **Dismiss**.
 
+After a household admin chooses **Tidy up … recipes** in **Recipes → Review** for the whole library, or after tidying recipes picked on the Recipes page, the run's card offers **Review one at a time**. It shows the run's suggestions one after another, in the order they were made, starting with the recipe's name and how many are waiting. Apply or **Dismiss** each as usual, or choose **Skip for now** to leave it in Review and move on; at the end, **Go back to skipped ones** starts again from the first one you skipped. While the run is still going, the next suggestion appears when it's ready. If some recipes couldn't be tidied, **Which ones** on the card lists them.
+
 If servings are missing, **Tidy up** can suggest an estimate based on the ingredient quantities and the kind of dish. Find it under **Servings and times** in the suggestion before deciding whether to apply it.
 
 **Expected result:** only the selected recipe sections change when you apply them. The cooking note itself is saved when you choose **Save** in the note form; the derived recipe edit is a separate proposal. Use **More → Versions** on the recipe to inspect earlier recipe versions.

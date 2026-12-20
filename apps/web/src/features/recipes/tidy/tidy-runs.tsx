@@ -77,8 +77,17 @@ function useRefreshWhenDone(going: TidyRun | undefined) {
   }, [going, refreshReview])
 }
 
-/** A run: how far it's got, or what it found, and a way to stop it. */
-export function TidyRunCard({ run }: { run: TidyRun }) {
+/**
+ * A run: how far it's got, or what it found, a way to stop it, and its
+ * suggestions to go through one at a time.
+ */
+export function TidyRunCard({
+  run,
+  onReview,
+}: {
+  run: TidyRun
+  onReview?: () => void
+}) {
   const { t } = useTranslation()
   const refreshReview = useRefreshReview()
   const [stopping, setStopping] = React.useState(false)
@@ -149,6 +158,28 @@ export function TidyRunCard({ run }: { run: TidyRun }) {
             </span>
           )}
         </p>
+      )}
+      {run.failedRecipes.length > 0 && (
+        <details>
+          <summary className="cursor-pointer text-muted-foreground">
+            {t("recipes.tidy.runs.whichFailed")}
+          </summary>
+          <ul className="mt-2 list-disc ps-5">
+            {run.failedRecipes.map((recipe) => (
+              <li key={recipe.id}>{recipe.name}</li>
+            ))}
+          </ul>
+        </details>
+      )}
+      {onReview && run.suggested > 0 && (
+        <Button
+          variant="outline"
+          size="sm"
+          className="justify-self-start"
+          onClick={onReview}
+        >
+          {t("recipes.tidy.runs.reviewOne")}
+        </Button>
       )}
     </div>
   )

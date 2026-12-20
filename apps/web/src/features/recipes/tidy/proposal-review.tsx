@@ -42,11 +42,14 @@ const MARKS: Mark[] = ["needed", "swappable", "optional"]
 export function ProposalReview({
   proposal,
   onDone,
+  beside,
   className,
 }: {
   proposal: Proposal
   /** Applied or dismissed. */
   onDone?: (what: "applied" | "dismissed") => void
+  /** Another way on, before Dismiss: skipping it for now, say. */
+  beside?: React.ReactNode
   className?: string
 }) {
   const { t } = useTranslation()
@@ -239,6 +242,7 @@ export function ProposalReview({
         })}
       </ul>
       <div className="flex flex-wrap justify-end gap-2">
+        {beside}
         <Button
           variant="ghost"
           disabled={busy !== null}

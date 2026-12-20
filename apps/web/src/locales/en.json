@@ -2168,7 +2168,17 @@
         "failed_one": "{{count}} couldn't be tidied.",
         "failed_other": "{{count}} couldn't be tidied.",
         "stopped": "It stopped early: {{why}}",
-        "cancelled": "It was stopped."
+        "cancelled": "It was stopped.",
+        "whichFailed": "Which ones",
+        "reviewOne": "Review one at a time",
+        "reviewTitle": "Review one at a time",
+        "reviewDescription": "Apply or dismiss each suggestion, or skip it for now. Skipped ones wait in Review.",
+        "skip": "Skip for now",
+        "nextComing": "Tidying the next recipe…",
+        "skippedLeft_one": "That's the last one. You skipped {{count}}, which is still waiting.",
+        "skippedLeft_other": "That's the last one. You skipped {{count}}, which are still waiting.",
+        "backToSkipped": "Go back to skipped ones",
+        "allDone": "That's every suggestion from this run."
       },
       "library": {
         "button_one": "Tidy up {{count}} recipe",
