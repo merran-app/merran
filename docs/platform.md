@@ -486,3 +486,10 @@ Decided and built for [#151](https://github.com/merran-app/merran/issues/151) ([
 - **Only in sections being applied,** and only for changes to a recipe: a new recipe, meals or things for the list are taken or left as they are.
 - **Still refused when the recipe changed.** Corrections change what's applied, never what it was suggested against.
 - **The suggestion keeps what was applied.** Once applied, a corrected suggestion shows the person's text rather than the AI's, as its card in the assistant does. The version it keeps is labelled as the suggestion's (Tidy up, or an edit), as before.
+
+### A recipe's language in suggestions — December 19, 2026
+
+Decided for [#146](https://github.com/merran-app/merran/issues/146), from [#150](https://github.com/merran-app/merran/pull/150): Tidy up, a cooking note and the assistant suggest changes in the language the recipe is written in, whatever language Merran, the note or the chat is in. Only a translation someone asks the assistant for changes it.
+
+- **Tidy up sums up for whoever asked,** in the language they chose to read Merran in (English when they follow their browser's), and the suggestion keeps which language that was.
+- **People reading Merran in another language** see which sections a tidy-up changes instead, so a summary in a language they didn't choose isn't shown beside the app's own words. Earlier suggestions count as English.

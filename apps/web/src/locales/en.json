@@ -2151,6 +2151,7 @@
       "waiting_one": "{{count}} suggestion to review.",
       "waiting_other": "{{count}} suggestions to review.",
       "waitingHere": "Tidy up has suggestions for this recipe: {{summary}}",
+      "changes": "Changes to {{sections}}.",
       "picked_one": "Tidying {{count}} recipe. Its suggestions will be in Review.",
       "picked_other": "Tidying {{count}} recipes. Their suggestions will be in Review.",
       "runs": {
