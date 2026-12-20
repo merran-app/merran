@@ -63,6 +63,10 @@ import {
 } from "@/features/recipes/queries"
 import { RatingInput } from "@/features/recipes/rating-stars"
 import { RecipePhoto, usePhotoActions } from "@/features/recipes/recipe-photo"
+import {
+  ImportedRecipePhoto,
+  wantsPhoto,
+} from "@/features/recipes/imported-recipe-photo"
 import { StepList } from "@/features/recipes/step-list"
 import { TastesNote } from "@/features/recipes/tastes-note"
 import { mergeLeftOut, useRecipeTastes } from "@/features/recipes/use-tastes"
@@ -98,6 +102,7 @@ type RecipePageSearch = {
   planView?: PlanView
   /** A recipe it goes with, shown with it. */
   with?: string
+  addPhoto?: boolean
 }
 
 export const Route = createFileRoute("/_app/recipes/$slug/")({
@@ -112,6 +117,7 @@ export const Route = createFileRoute("/_app/recipes/$slug/")({
       ? { planWeek: search.planWeek }
       : {}),
     ...(isPlanView(search.planView) ? { planView: search.planView } : {}),
+    ...(search.addPhoto === true ? { addPhoto: true } : {}),
   }),
   loaderDeps: ({ search }) => ({ meal: search.meal }),
   loader: ({ context, params, deps }) => {
@@ -170,6 +176,7 @@ function RecipeView({
     meal: fromMeal,
     planWeek,
     planView,
+    addPhoto,
   } = Route.useSearch()
   const backLink = planWeek
     ? ({ to: "/plan", search: { week: planWeek, view: planView } } as const)
@@ -219,6 +226,21 @@ function RecipeView({
       search: (current) => ({ ...current, with: slug }),
       replace: true,
     })
+  // An import opens the recipe on the step to add a photo. It's dropped
+  // once there's a photo, or AI is making one, so it can't open later by
+  // surprise when that photo doesn't come.
+  const photoWanted = wantsPhoto(recipe)
+  const closePhotoStep = React.useCallback(
+    () =>
+      void setSearch({
+        search: (current) => ({ ...current, addPhoto: undefined }),
+        replace: true,
+      }),
+    [setSearch]
+  )
+  React.useEffect(() => {
+    if (addPhoto && !photoWanted) closePhotoStep()
+  }, [addPhoto, photoWanted, closePhotoStep])
   const [showVersions, setShowVersions] = React.useState(false)
   const [showDiets, setShowDiets] = React.useState(false)
   const [tidying, setTidying] = React.useState(false)
@@ -693,6 +715,9 @@ function RecipeView({
         onOpenChange={setShowDiets}
       />
       <TidyDialog recipe={recipe} open={tidying} onOpenChange={setTidying} />
+      {addPhoto && photoWanted && (
+        <ImportedRecipePhoto recipe={recipe} onClose={closePhotoStep} />
+      )}
       <SwapDialog
         mealId={planned?.id}
         recipe={recipe}

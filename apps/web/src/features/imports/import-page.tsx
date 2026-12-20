@@ -17,6 +17,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Progress } from "@/components/ui/progress"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
+import { ImportedRecipePhoto } from "@/features/recipes/imported-recipe-photo"
 import { useRefreshRecipes } from "@/features/recipes/queries"
 import { api, ApiError, unwrap } from "@/lib/api/client"
 import { cn } from "@/lib/utils"
@@ -101,6 +102,13 @@ export function ImportPage({ importId }: { importId: string }) {
   const going = isGoing(data)
   const { title, detail } = titleOf(data)
   const can = importActions(data)
+  // Missing photos is for what's left once an import is done: not while
+  // it goes, nor once Undo has taken everything back.
+  const photosToAdd = !going && data.added > data.undone
+  const withoutPhoto = photosToAdd && pages.cameInWithoutPhoto !== undefined
+  const cameIn = withoutPhoto ? data.cameInWithoutPhoto : data.cameIn
+  const cameInOffset =
+    (withoutPhoto ? pages.cameInWithoutPhoto : pages.cameIn) ?? 0
   // Mealie through its API: its token is asked for again.
   const needsToken = data.kind === "mealie" && data.source !== null
   const tagSearch = data.tag ? { tags: data.tag } : {}
@@ -250,8 +258,19 @@ export function ImportPage({ importId }: { importId: string }) {
             same with what can be done about it. */}
         {going && data.items.length > 0 && <LinkList items={data.items} />}
         <CameIn
-          data={data}
-          busy={busy}
+          page={cameIn}
+          busy={busy || query.isPlaceholderData}
+          photosToAdd={photosToAdd}
+          withoutPhoto={withoutPhoto}
+          onPhotoFilterChange={(checked) =>
+            setPages((now) => ({
+              ...now,
+              cameInWithoutPhoto: checked ? 0 : undefined,
+            }))
+          }
+          onPhotoUploaded={() =>
+            queryClient.invalidateQueries({ queryKey: ["imports", importId] })
+          }
           onDelete={(ids) =>
             act(async () => {
               await unwrap(
@@ -265,9 +284,15 @@ export function ImportPage({ importId }: { importId: string }) {
           }
           pager={
             <Pager
-              offset={pages.cameIn ?? 0}
-              more={data.cameIn.more}
-              onMove={(cameIn) => setPages((now) => ({ ...now, cameIn }))}
+              offset={cameInOffset}
+              more={cameIn?.more ?? false}
+              onMove={(offset) =>
+                setPages((now) =>
+                  withoutPhoto
+                    ? { ...now, cameInWithoutPhoto: offset }
+                    : { ...now, cameIn: offset }
+                )
+              }
             />
           }
         />
@@ -461,23 +486,35 @@ function LinkList({ items }: { items: ImportDetail["items"] }) {
   )
 }
 
+type CameInRecipe = ImportDetail["cameIn"]["items"][number]["recipe"]
+
 /** The recipes it brought in, each to tick and delete. */
 function CameIn({
-  data,
+  page,
   busy,
+  photosToAdd,
+  withoutPhoto,
+  onPhotoFilterChange,
+  onPhotoUploaded,
   onDelete,
   pager,
 }: {
-  data: ImportDetail
+  page: ImportDetail["cameIn"] | undefined
   busy: boolean
+  /** Finished, with recipes left: those without a photo can get one. */
+  photosToAdd: boolean
+  withoutPhoto: boolean
+  onPhotoFilterChange: (checked: boolean) => void
+  onPhotoUploaded: () => Promise<unknown>
   onDelete: (ids: string[]) => Promise<void>
   pager: React.ReactNode
 }) {
   const { t } = useTranslation()
   const [ticked, setTicked] = React.useState<ReadonlySet<string>>(new Set())
+  const [addingPhoto, setAddingPhoto] = React.useState<CameInRecipe>()
   // Those in Recently deleted already can't be deleted again.
-  const items = data.cameIn.items.filter((item) => !item.recipe.deleted)
-  if (items.length === 0) return null
+  const items = page?.items.filter((item) => !item.recipe.deleted) ?? []
+  if (!photosToAdd && items.length === 0) return null
 
   function toggle(id: string, on: boolean) {
     setTicked((now) => {
@@ -490,28 +527,60 @@ function CameIn({
 
   return (
     <Section title={t("imports.cameIn")}>
-      <ul className="grid divide-y rounded-3xl border bg-card">
-        {items.map(({ position, recipe }) => (
-          <li key={position} className="flex items-center gap-3 p-3">
-            <Checkbox
-              checked={ticked.has(recipe.id)}
-              onCheckedChange={(on) => toggle(recipe.id, on)}
-              aria-label={recipe.name}
-            />
-            {recipe.thumb && (
-              <img
-                decoding="async"
-                src={recipe.thumb}
-                alt=""
-                className="size-10 shrink-0 rounded-lg object-cover"
-              />
-            )}
-            <RecipeLink recipe={recipe} />
-          </li>
-        ))}
-      </ul>
+      {photosToAdd && (
+        <label className="flex w-fit items-center gap-2 text-sm">
+          <Checkbox
+            checked={withoutPhoto}
+            onCheckedChange={(checked) => {
+              setTicked(new Set())
+              onPhotoFilterChange(checked)
+            }}
+          />
+          {t("imports.missingPhotos")}
+        </label>
+      )}
+      {!page && <Skeleton className="h-20 rounded-3xl" />}
+      {page && withoutPhoto && items.length === 0 && (
+        <p className="text-sm text-muted-foreground">
+          {t("imports.noMissingPhotos")}
+        </p>
+      )}
+      {items.length > 0 && (
+        <ul className="grid divide-y rounded-3xl border bg-card">
+          {items.map(({ position, recipe }) => (
+            <li key={position} className="flex items-center gap-3 p-3">
+              {!withoutPhoto && (
+                <Checkbox
+                  checked={ticked.has(recipe.id)}
+                  onCheckedChange={(on) => toggle(recipe.id, on)}
+                  aria-label={recipe.name}
+                />
+              )}
+              {recipe.thumb && (
+                <img
+                  decoding="async"
+                  src={recipe.thumb}
+                  alt=""
+                  className="size-10 shrink-0 rounded-lg object-cover"
+                />
+              )}
+              <RecipeLink recipe={recipe} />
+              {photosToAdd && !recipe.photo && (
+                <AddPhoto
+                  recipe={recipe}
+                  // Filtered, the step opens here, so the next one is a
+                  // tap away; in the full list it opens on the recipe.
+                  here={withoutPhoto}
+                  disabled={busy}
+                  onAdd={() => setAddingPhoto(recipe)}
+                />
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
       <div className="flex flex-wrap gap-2">
-        {ticked.size > 0 && (
+        {!withoutPhoto && ticked.size > 0 && (
           <Button
             variant="destructive"
             size="sm"
@@ -525,6 +594,62 @@ function CameIn({
         )}
         {pager}
       </div>
+      {addingPhoto && (
+        <ImportedRecipePhoto
+          recipe={addingPhoto}
+          onUploaded={onPhotoUploaded}
+          onClose={() => setAddingPhoto(undefined)}
+        />
+      )}
     </Section>
+  )
+}
+
+/**
+ * Add a recipe photo, beside a recipe that came in without one: the step
+ * here, or on the recipe's own page.
+ */
+function AddPhoto({
+  recipe,
+  here,
+  disabled,
+  onAdd,
+}: {
+  recipe: CameInRecipe
+  here: boolean
+  disabled: boolean
+  onAdd: () => void
+}) {
+  const { t } = useTranslation()
+
+  if (here) {
+    return (
+      <Button
+        variant="ghost"
+        size="sm"
+        className="ms-auto shrink-0"
+        disabled={disabled}
+        onClick={onAdd}
+      >
+        {t("recipes.photo.complete")}
+      </Button>
+    )
+  }
+
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      className="ms-auto shrink-0"
+      render={
+        <Link
+          to="/recipes/$slug"
+          params={{ slug: recipe.slug }}
+          search={{ addPhoto: true }}
+        />
+      }
+    >
+      {t("recipes.photo.complete")}
+    </Button>
   )
 }

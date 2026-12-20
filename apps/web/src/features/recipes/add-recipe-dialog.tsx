@@ -28,6 +28,7 @@ import { importStarted, useStartedNotice } from "@/features/imports/started"
 import { api, ApiError, unwrap } from "@/lib/api/client"
 
 import { FromPhotos } from "./import/from-photos"
+import { wantsPhoto } from "./imported-recipe-photo"
 import { PasteText } from "./import/paste-text"
 import { useRefreshRecipes, type Recipe } from "./queries"
 import { SeveralLinks } from "./several-links"
@@ -82,21 +83,60 @@ export function AddRecipeDialog({ trigger }: { trigger?: React.ReactElement }) {
     }
     await refresh()
     setOpen(false)
-    toast.success(t("recipes.import.added", { name: result.recipe.name }))
-    await navigate({
-      to: "/recipes/$slug",
-      params: { slug: result.recipe.slug },
+    await imported(
+      result.recipe,
+      t("recipes.import.added", { name: result.recipe.name }),
+      true
+    )
+  }
+
+  /**
+   * Says it's in and, unless the dialog was closed meanwhile, opens it. A
+   * recipe without a photo opens on the step to add one; one the dialog
+   * no longer waits for offers it from the toast instead.
+   */
+  async function imported(
+    recipe: Recipe,
+    message: string,
+    openRecipe: boolean
+  ) {
+    const addPhoto = wantsPhoto(recipe)
+    const offerPhoto = addPhoto && !openRecipe
+    toast.success(message, {
+      action: offerPhoto
+        ? {
+            label: t("recipes.photo.complete"),
+            onClick: () =>
+              void navigate({
+                to: "/recipes/$slug",
+                params: { slug: recipe.slug },
+                search: { addPhoto: true },
+              }),
+          }
+        : undefined,
     })
+    if (openRecipe) {
+      await navigate({
+        to: "/recipes/$slug",
+        params: { slug: recipe.slug },
+        search: addPhoto ? { addPhoto: true } : {},
+      })
+    }
   }
 
   /** Read by AI: opened, unless the dialog was closed while it read. */
   async function addedByAi(recipe: Recipe) {
     await refresh()
-    toast.success(t("recipes.import.ai.added", { name: recipe.name }))
-    if (!stillOpen.current) return
-    setOpen(false)
-    setView("link")
-    await navigate({ to: "/recipes/$slug", params: { slug: recipe.slug } })
+    const openRecipe = stillOpen.current
+    if (openRecipe) {
+      setOpen(false)
+      setView("link")
+    }
+    await imported(
+      recipe,
+      t("recipes.import.ai.added", { name: recipe.name }),
+      openRecipe
+    )
   }
 
   const onSubmit = form.handleSubmit(async ({ url }) => {

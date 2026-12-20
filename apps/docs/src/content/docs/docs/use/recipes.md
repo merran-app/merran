@@ -24,7 +24,7 @@ These steps follow the current repository implementation. They have not yet been
 2. Paste the page URL into **Link to a recipe** and choose **Add from link**.
 3. Wait for the recipe to open. Check **Servings**, ingredients, and steps against the original. Use **Edit** to correct them.
 
-**Expected result:** the recipe appears in this household's library, with a source link and a photo when one could be downloaded. A missing photo does not necessarily mean the import failed.
+**Expected result:** the recipe appears in this household's library, with a source link and a photo when one could be downloaded. If it was saved without a photo, choose **Upload your own photo** or **Continue without a photo**. When Merran is making a photo with AI, it doesn't ask. For background imports, choose **Add a recipe photo** beside the recipe on the Imports page to open the same step.
 
 Most links come in within a few seconds. One that takes longer than about ten seconds, such as a slow site or one Merran reads with AI, carries on in the background: you'll see **Still importing. It'll be in your recipes soon.** with **View**, and you can close the dialog. When it's in, Merran tells you (for example **Lemon Chicken is in your recipes.**), on every device you have open, and the import has its place on the [Imports](#imports) page.
 
@@ -155,7 +155,7 @@ The same card also accepts Paprika exports. Merran's own household archive uses 
 
 An import's page has three lists, a hundred at a time (**Next 100** shows more):
 
-- **Came in:** each recipe it brought in. Tick some and choose **Delete** with their count, such as **Delete 3**, to move them to Recently deleted.
+- **Came in:** each recipe it brought in. When the import finishes, turn on **Missing photos** to see only recipes without a photo and use **Add a recipe photo** beside any of them. Turn the filter off or leave the page whenever you're done. In the full list, tick recipes and choose **Delete** with their count, such as **Delete 3**, to move them to Recently deleted.
 - **Already in your recipes:** each linked to the one you have.
 - **Didn't come in:** each with why. **Try again** starts a new import of just those, and of any it never got to. For a file, Merran keeps the upload for a week after an import with failures; after that, upload it again. For Mealie through its API, enter the **API token** again.
 

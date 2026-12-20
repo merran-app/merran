@@ -5646,6 +5646,95 @@
                 ],
                 "description": "The recipes it brought in, 100 at a time."
               },
+              "cameInWithoutPhoto": {
+                "type": "object",
+                "properties": {
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "position": {
+                          "type": "integer"
+                        },
+                        "recipe": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "slug": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "photo": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "description": "Its card photo."
+                            },
+                            "thumb": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "description": "Its photo as a small square, for small tiles."
+                            },
+                            "deleted": {
+                              "type": "boolean",
+                              "description": "In Recently deleted."
+                            },
+                            "changed": {
+                              "type": "boolean",
+                              "description": "Changed since it came in."
+                            },
+                            "planned": {
+                              "type": "boolean",
+                              "description": "On the plan."
+                            },
+                            "cooked": {
+                              "type": "boolean",
+                              "description": "Cooked since it came in."
+                            },
+                            "undone": {
+                              "type": "boolean",
+                              "description": "Moved to Recently deleted by Undo."
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "slug",
+                            "name",
+                            "photo",
+                            "thumb",
+                            "deleted",
+                            "changed",
+                            "planned",
+                            "cooked",
+                            "undone"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "position",
+                        "recipe"
+                      ]
+                    }
+                  },
+                  "more": {
+                    "type": "boolean",
+                    "description": "Whether there are more: ask again from further on."
+                  }
+                },
+                "required": [
+                  "items",
+                  "more"
+                ],
+                "description": "The active recipes it brought in that have no photo, 100 at a time, when requested."
+              },
               "alreadyHere": {
                 "type": "object",
                 "properties": {
@@ -26017,6 +26106,20 @@
             "required": false,
             "description": "Where the recipes it brought in start: 100 for the next page.",
             "name": "cameIn",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0,
+              "description": "Ask for the recipes without a photo, starting at 0 for the first page."
+            },
+            "required": false,
+            "description": "Ask for the recipes without a photo, starting at 0 for the first page.",
+            "name": "cameInWithoutPhoto",
             "in": "query"
           },
           {

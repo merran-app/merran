@@ -171,12 +171,14 @@ describe("the Imports page", () => {
       createdBy: null,
       listed: true,
     })
-    const recipes = Array.from({ length: 150 }, (_, index) =>
+    const recipes = Array.from({ length: 210 }, (_, index) =>
       tx.create(Recipe, {
         household: home,
         slug: `mealie-${index}`,
         name: `Mealie ${index}`,
         origin: "mealie",
+        image: index < 105 ? randomUUID() : null,
+        deletedAt: index === 105 ? new Date() : null,
       })
     )
     await tx.flush()
@@ -198,7 +200,7 @@ describe("the Imports page", () => {
     }
 
     const first = await getImport(id)
-    expect(first).toMatchObject({ kind: "mealie", added: 150, failed: 3 })
+    expect(first).toMatchObject({ kind: "mealie", added: 210, failed: 3 })
     expect(first.items).toEqual([])
     expect(first.cameIn.items).toHaveLength(100)
     expect(first.cameIn.more).toBe(true)
@@ -207,8 +209,37 @@ describe("the Imports page", () => {
       more: false,
     })
     const rest = await getImport(id, "?cameIn=100")
-    expect(rest.cameIn.items).toHaveLength(50)
-    expect(rest.cameIn.more).toBe(false)
+    expect(rest.cameIn.items).toHaveLength(100)
+    expect(rest.cameIn.more).toBe(true)
+    expect(first.cameInWithoutPhoto).toBeUndefined()
+
+    const filtered = await getImport(id, "?cameInWithoutPhoto=0")
+    expect(filtered.cameIn).toEqual(first.cameIn)
+    expect(filtered.didntComeIn).toEqual(first.didntComeIn)
+    expect(filtered.cameInWithoutPhoto.items).toHaveLength(100)
+    expect(filtered.cameInWithoutPhoto.items[0].recipe).toMatchObject({
+      slug: "mealie-106",
+      photo: null,
+      deleted: false,
+    })
+    expect(filtered.cameInWithoutPhoto.more).toBe(true)
+
+    const last = await getImport(id, "?cameInWithoutPhoto=100")
+    expect(last.cameInWithoutPhoto).toMatchObject({
+      items: [206, 207, 208, 209].map((index) => ({
+        recipe: { slug: `mealie-${index}`, photo: null },
+      })),
+      more: false,
+    })
+
+    // A photo added after the import removes the recipe from the filter.
+    await tx.nativeUpdate(
+      Recipe,
+      { slug: "mealie-106" },
+      { image: randomUUID() }
+    )
+    const updated = await getImport(id, "?cameInWithoutPhoto=0")
+    expect(updated.cameInWithoutPhoto.items[0].recipe.slug).toBe("mealie-107")
   })
 
   test("says if a recipe that came in has been changed, planned or cooked since", async () => {
