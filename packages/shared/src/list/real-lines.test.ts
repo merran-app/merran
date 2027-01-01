@@ -75,6 +75,12 @@ test.each([
   expect(lineFood(line)).toEqual({ name, key })
 })
 
+test("what's added to an amount is bought too", () => {
+  const [flour] = lineFoods("1 cup plus 2 tbsp flour")
+  expect(flour?.quantity).toBeCloseTo(1.125, 3)
+  expect(flour?.unitId).toBe("cup")
+})
+
 test("rough amounts, 'and' fractions, and amounts added or taken off", () => {
   expect(parseIngredient("1 and 1/2 cups milk")).toMatchObject({
     quantity: 1.5,

@@ -115,12 +115,14 @@ To correct a suggestion before you apply it, choose **Edit suggestion** beside i
 ## Scale servings and change units
 
 1. Open the recipe's ingredient list.
-2. Use **Make less** or **Make more** to change the displayed servings. Use **Reset** to return to the starting amount.
+2. Use **Make less** or **Make more** to change the displayed servings. Servings go up and down by one, and below one serving to a half. Use **Reset** to return to the starting amount.
 3. Where **Show amounts** is available, choose **As written**, **Metric**, or **US**.
 
 **Expected result:** recognized ingredient amounts change for the chosen serving factor and unit system. This changes the view, not the saved recipe's original quantities. Use **Edit** to change the recipe itself, and set the meal's servings separately when [planning](../planning/).
 
-If the recipe has no numeric serving count, the control shows a multiplier such as **1×** rather than a number of servings.
+If the recipe has no numeric serving count, the control shows a multiplier such as **1×** rather than a number of servings, and goes up and down by half a batch.
+
+Every amount in a line changes together: doubling “1 cup (240 ml) milk” shows “2 cups (480 ml) milk”. The size of each can or piece stays, so “1 (14.5 oz) can tomatoes” becomes “2 (14.5 oz) cans tomatoes”. An amount that would be awkward to measure moves to another spoon, cup or weight: half of “¼ cup olive oil” is “2 tablespoons olive oil”. Amounts written inside the steps stay as the recipe has them.
 
 Free text such as “salt to taste” cannot become a numeric quantity. Converting volume to weight requires a known food weight; a unit switch cannot turn every cup measurement into grams. Check unparsed lines and do not assume cooking time changes in proportion to servings.
 

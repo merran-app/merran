@@ -64,6 +64,11 @@ import {
 import { LastCookNote } from "@/features/recipes/cook-notes"
 import { formatServings } from "@/features/recipes/format"
 import {
+  canMakeLess,
+  fewerServings,
+  moreServings,
+} from "@/features/recipes/servings-steps"
+import {
   convertible,
   IngredientList,
   UnitToggle,
@@ -147,13 +152,13 @@ export function CookView({
   const queryClient = useQueryClient()
   const baseServings = recipe.servings
   const [amount, setAmount] = React.useState(
-    baseServings ? baseServings * scale : scale
+    // What the scale leaves over: 3 servings, not 2.9999.
+    baseServings ? Math.round(baseServings * scale * 100) / 100 : scale
   )
   const [savedAmount, setSavedAmount] = React.useState(amount)
   const [savingServings, setSavingServings] = React.useState(false)
   const currentScale = baseServings ? amount / baseServings : amount
   const servingsChanged = amount !== savedAmount
-  const servingStep = amount <= 2 ? 0.5 : 1
   const household = !guest
   // Where cooking got to is kept per shared link, per meal, or per recipe.
   let progressId: string
@@ -627,10 +632,8 @@ export function CookView({
                 variant="outline"
                 size="icon-sm"
                 aria-label={t("recipes.fewerServings")}
-                disabled={savingServings || finishing || amount <= 0.25}
-                onClick={() =>
-                  setAmount((value) => Math.max(0.25, value - servingStep))
-                }
+                disabled={savingServings || finishing || !canMakeLess(amount)}
+                onClick={() => setAmount((value) => fewerServings(value, true))}
               >
                 <HugeiconsIcon icon={MinusSignIcon} strokeWidth={2} />
               </Button>
@@ -649,7 +652,9 @@ export function CookView({
                 aria-label={t("recipes.moreServings")}
                 disabled={savingServings || finishing || amount >= 1000}
                 onClick={() =>
-                  setAmount((value) => Math.min(1000, value + servingStep))
+                  setAmount((value) =>
+                    Math.min(1000, moreServings(value, true))
+                  )
                 }
               >
                 <HugeiconsIcon icon={PlusSignIcon} strokeWidth={2} />

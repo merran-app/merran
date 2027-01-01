@@ -84,7 +84,7 @@ export function SharedPage({
                     params={{ token }}
                     search={
                       servings.changed
-                        ? { scale: Math.round(servings.factor * 1000) / 1000 }
+                        ? { scale: Math.round(servings.factor * 1e6) / 1e6 }
                         : {}
                     }
                   />

@@ -51,7 +51,7 @@ export function cookSearch(entry: PlanEntry) {
   const own = entry.recipe?.servings
   const scale =
     entry.servings != null && own
-      ? Math.round((entry.servings / own) * 1000) / 1000
+      ? Math.round((entry.servings / own) * 1e6) / 1e6
       : 1
   return {
     meal: entry.id,

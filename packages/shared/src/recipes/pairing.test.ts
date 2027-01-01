@@ -66,7 +66,7 @@ describe("pairing two recipes", () => {
       totalMinutes: 50,
       ingredients: [
         "# Teriyaki Sauce · Glaze",
-        "4 tbsp soy sauce",
+        "¼ cup soy sauce",
         "# Chicken + Rice",
         "4 chicken thighs",
         "1 cup rice",

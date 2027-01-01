@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils"
 
 import { formatServings } from "./format"
 import type { Recipe } from "./queries"
+import { canMakeLess, fewerServings, moreServings } from "./servings-steps"
 import type { SwappedLine } from "./swaps/this-time"
 import type { LeftOutLine } from "./use-tastes"
 
@@ -37,14 +38,14 @@ export function bySection<T extends { section: string | null }>(lines: T[]) {
 export function useServings(recipe: Recipe) {
   const base = recipe.servings
   const [amount, setAmount] = React.useState(base ?? 1)
-  const step = base === null || amount <= 2 ? 0.5 : 1
+  const countsServings = base !== null
   return {
     /** What the amounts are multiplied by. */
     factor: base ? amount / base : amount,
     amount,
     base,
-    more: () => setAmount((value) => value + step),
-    fewer: () => setAmount((value) => Math.max(step, value - step)),
+    more: () => setAmount((value) => moreServings(value, countsServings)),
+    fewer: () => setAmount((value) => fewerServings(value, countsServings)),
     reset: () => setAmount(base ?? 1),
     changed: amount !== (base ?? 1),
   }
@@ -79,6 +80,7 @@ export function ServingsStepper({ servings }: { servings: Servings }) {
         variant="outline"
         size="icon-sm"
         onClick={servings.fewer}
+        disabled={!canMakeLess(servings.amount)}
         aria-label={t("recipes.fewerServings")}
       >
         <HugeiconsIcon icon={MinusSignIcon} strokeWidth={2} />
