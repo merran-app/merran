@@ -89,6 +89,15 @@ export function useAddRecipeToList() {
       : t("list.recipe.onPlan")
   }
 
+  /** Where the meal is, and how many it's for: "… 6 servings.". */
+  function describe(entry: Schemas["PlanEntry"]) {
+    const servings = entry.servings ?? entry.recipe?.servings ?? null
+    const where = whereOnPlan(entry)
+    return servings === null
+      ? where
+      : `${where} ${t("plan.servings", { count: servings })}.`
+  }
+
   async function add({ recipe, withRecipe, servings, tonight }: RecipeToAdd) {
     let forTonight = tonight
     if (forTonight === undefined && lastDay) {
@@ -111,7 +120,7 @@ export function useAddRecipeToList() {
       )
       await refresh()
       toast.success(t("list.recipe.added", { name: recipe.name }), {
-        description: whereOnPlan(done.entry),
+        description: describe(done.entry),
         duration: UNDO_MS,
         action: {
           label: t("list.undo"),

@@ -166,7 +166,7 @@ function RecipeView({
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const refresh = useRefreshRecipes()
-  const servings = useServings(recipe)
+  const servings = useServings(recipe, planned?.servings)
   const [system, setSystem] = useUnitSystem()
   const setSearch = Route.useNavigate()
 
@@ -278,7 +278,7 @@ function RecipeView({
   // Planning it or putting it on the list takes the servings shown, when
   // they aren't the recipe's own.
   const shownServings =
-    servings.changed && recipe.servings
+    servings.factor !== 1 && recipe.servings
       ? Math.round(recipe.servings * servings.factor * 100) / 100
       : null
 
@@ -478,7 +478,7 @@ function RecipeView({
                   params={{ slug: recipe.slug }}
                   search={{
                     ...(planned ? { meal: planned.id } : {}),
-                    ...(servings.changed
+                    ...(servings.factor !== 1
                       ? { scale: Math.round(servings.factor * 1e6) / 1e6 }
                       : {}),
                     ...(paired ? { with: paired.slug } : {}),

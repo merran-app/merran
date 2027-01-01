@@ -37,7 +37,7 @@ export function PlanItDialog({
   open,
   onOpenChange,
 }: {
-  recipe: { id: string; name: string }
+  recipe: { id: string; name: string; servings: number | null }
   /** The servings shown, when they aren't the recipe's own. */
   servings: number | null
   withRecipe: { id: string } | null
@@ -52,6 +52,10 @@ export function PlanItDialog({
     usualDestination(clock.today, usualMeal)
   )
   const [busy, setBusy] = React.useState(false)
+  // How much it's planned for, said before and after: it's what the list buys.
+  const planning = servings ?? recipe.servings
+  const howMany =
+    planning === null ? null : t("plan.servings", { count: planning })
 
   // Each time it opens, start again from the usual slot, so the one picked
   // last time isn't planned again by mistake, and Plan it stays one click
@@ -73,7 +77,9 @@ export function PlanItDialog({
     })
     setBusy(false)
     if (!added) return
-    toast.success(t("plan.planned", { name: recipe.name }))
+    toast.success(t("plan.planned", { name: recipe.name }), {
+      description: howMany,
+    })
     onOpenChange(false)
   }
 
@@ -93,7 +99,12 @@ export function PlanItDialog({
           onSelect={setDestination}
         />
         <DialogFooter className="flex-col sm:items-center sm:justify-between">
-          <PlanDestinationLabel destination={destination} />
+          <div>
+            <PlanDestinationLabel destination={destination} />
+            {howMany && (
+              <p className="text-sm text-muted-foreground">{howMany}</p>
+            )}
+          </div>
           <Button disabled={busy} onClick={() => void plan()}>
             {busy && <Spinner data-icon="inline-start" />}
             {t("plan.planIt")}

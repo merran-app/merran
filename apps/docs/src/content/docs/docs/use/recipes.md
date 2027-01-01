@@ -118,7 +118,9 @@ To correct a suggestion before you apply it, choose **Edit suggestion** beside i
 2. Use **Make less** or **Make more** to change the displayed servings. Servings go up and down by one, and below one serving to a half. Use **Reset** to return to the starting amount.
 3. Where **Show amounts** is available, choose **As written**, **Metric**, or **US**.
 
-**Expected result:** recognized ingredient amounts change for the chosen serving factor and unit system. This changes the view, not the saved recipe's original quantities. Use **Edit** to change the recipe itself, and set the meal's servings separately when [planning](../planning/).
+**Expected result:** recognized ingredient amounts change for the chosen serving factor and unit system. This changes the view, not the saved recipe's original quantities. Use **Edit** to change the recipe itself.
+
+The servings shown go along when you choose **Plan it**, **More → Add to list** or **Start cooking**. Merran says how many servings it planned or put on the list. Opening a recipe from a planned meal starts at that meal's servings, and **Start cooking** uses them; to change them, use the meal's menu on [the plan](../planning/). A recipe with no numeric serving count is planned and listed as it's written, without the multiplier.
 
 If the recipe has no numeric serving count, the control shows a multiplier such as **1×** rather than a number of servings, and goes up and down by half a batch.
 

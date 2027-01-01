@@ -34,10 +34,14 @@ export function bySection<T extends { section: string | null }>(lines: T[]) {
   return groups
 }
 
-/** How many it's made for: the recipe's servings, or a multiple of it. */
-export function useServings(recipe: Recipe) {
+/**
+ * How many it's made for: the recipe's servings, or a multiple of it. A
+ * planned meal starts at the servings it's `planned` for.
+ */
+export function useServings(recipe: Recipe, planned?: number | null) {
   const base = recipe.servings
-  const [amount, setAmount] = React.useState(base ?? 1)
+  const start = (base && planned) || (base ?? 1)
+  const [amount, setAmount] = React.useState(start)
   const countsServings = base !== null
   return {
     /** What the amounts are multiplied by. */
@@ -46,8 +50,8 @@ export function useServings(recipe: Recipe) {
     base,
     more: () => setAmount((value) => moreServings(value, countsServings)),
     fewer: () => setAmount((value) => fewerServings(value, countsServings)),
-    reset: () => setAmount(base ?? 1),
-    changed: amount !== (base ?? 1),
+    reset: () => setAmount(start),
+    changed: amount !== start,
   }
 }
 
