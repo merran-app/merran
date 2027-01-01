@@ -41,11 +41,11 @@ export function AddRecipeDialog({
   const listing = useAddRecipeToList()
   const [picked, setPicked] = React.useState<RecipeSummary | null>(null)
   // Empty means the recipe's own, as when changing a planned meal.
-  const [servings, setServings] = React.useState("")
+  const [amount, setAmount] = React.useState("")
 
   function reset() {
     setPicked(null)
-    setServings("")
+    setAmount("")
   }
 
   function changeOpen(next: boolean) {
@@ -59,10 +59,13 @@ export function AddRecipeDialog({
    */
   async function add(tonight?: boolean) {
     if (!picked) return
-    const wanted = servings.trim() ? Number(servings) : null
+    const wanted = amount.trim() ? Number(amount) : null
+    // A recipe that doesn't say its servings goes by how many times.
+    const countsServings = picked.servings != null
     const added = await listing.add({
       recipe: picked,
-      servings: wanted === picked.servings ? null : wanted,
+      servings: countsServings && wanted !== picked.servings ? wanted : null,
+      batches: countsServings ? null : wanted,
       tonight: listing.lastDay ? tonight : undefined,
     })
     if (added) changeOpen(false)
@@ -103,7 +106,9 @@ export function AddRecipeDialog({
               </Field>
               <Field>
                 <FieldLabel htmlFor="list-recipe-servings">
-                  {t("plan.servings")}
+                  {t(
+                    picked.servings == null ? "plan.batches" : "plan.servings"
+                  )}
                 </FieldLabel>
                 <Input
                   id="list-recipe-servings"
@@ -111,19 +116,15 @@ export function AddRecipeDialog({
                   inputMode="decimal"
                   min={0.25}
                   step="any"
-                  placeholder={
-                    picked.servings == null
-                      ? undefined
-                      : String(picked.servings)
-                  }
-                  value={servings}
-                  onChange={(event) => setServings(event.target.value)}
+                  placeholder={String(picked.servings ?? 1)}
+                  value={amount}
+                  onChange={(event) => setAmount(event.target.value)}
                 />
-                {picked.servings != null && (
-                  <FieldDescription>
-                    {t("plan.servingsHint", { count: picked.servings })}
-                  </FieldDescription>
-                )}
+                <FieldDescription>
+                  {picked.servings == null
+                    ? t("plan.batchesHint")
+                    : t("plan.servingsHint", { count: picked.servings })}
+                </FieldDescription>
               </Field>
             </FieldGroup>
             {listing.lastDay ? (

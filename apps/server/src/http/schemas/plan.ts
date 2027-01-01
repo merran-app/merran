@@ -57,6 +57,9 @@ export const ReasonSchema = z
 
 const why = z.array(ReasonSchema).max(5)
 
+export const BATCHES =
+  "How many times the recipe is made, for one that doesn't say its servings: 2 is twice. Null for once. Servings win when both are given."
+
 export const PLAN_ENTRY = {
   id: IDS.planEntry,
   date: "2026-10-15",
@@ -82,6 +85,7 @@ export const PLAN_ENTRY = {
   },
   note: null,
   servings: null,
+  batches: null,
   why: [{ kind: "theme" as const, label: "Taco night" }],
   createdAt: TIMES.now,
   variants: [],
@@ -98,6 +102,7 @@ const SNAPSHOT = {
   withRecipe: IDS.garlicRice,
   note: null,
   servings: null,
+  batches: null,
   listedAt: null,
   why: null,
   cookedAt: null,
@@ -151,6 +156,7 @@ export const PlanEntrySchema = z
     servings: z.number().nullable().openapi({
       description: "Null for the recipe's own servings.",
     }),
+    batches: z.number().nullable().openapi({ description: BATCHES }),
     why: why.openapi({
       description:
         "Why it was picked, when Fill the week picked it: none otherwise.",
@@ -172,6 +178,13 @@ export const PlanEntrySnapshotSchema = z
     withRecipe: z.string().nullable(),
     note: z.string().max(200).nullable(),
     servings: z.number().positive().max(1000).nullable(),
+    batches: z
+      .number()
+      .positive()
+      .max(1000)
+      .nullish()
+      .openapi({ description: BATCHES })
+      .transform((value) => value ?? null),
     listedAt: z.iso.datetime().nullable(),
     why: why.nullish().transform((value) => value ?? null),
     cookedAt: z.iso
@@ -214,6 +227,8 @@ export const servings = z
   .number()
   .positive("Use a number above 0.")
   .max(1000, "Use 1,000 or fewer.")
+/** How many times a recipe, when it doesn't say how many it serves. */
+export const batches = servings
 
 export const NewPlanEntrySchema = z
   .object({
@@ -230,6 +245,7 @@ export const NewPlanEntrySchema = z
     }),
     note: note.nullish(),
     servings: servings.nullish(),
+    batches: batches.nullish().openapi({ description: BATCHES }),
     why: why.nullish().openapi({
       description: "Why it was picked, as Fill the week said.",
     }),
@@ -259,6 +275,7 @@ export const PlanEntryChangesSchema = z
     withRecipe: z.string().nullable(),
     note: note.nullable(),
     servings: servings.nullable(),
+    batches: batches.nullable().openapi({ description: BATCHES }),
     status: StatusSchema,
     why: why.nullable().openapi({
       description: "Why a new recipe was picked, as Something else said.",

@@ -10,7 +10,8 @@ import { Button } from "@/components/ui/button"
 import { formatMinutes } from "@/features/recipes/format"
 
 import { formatWeekday } from "./format"
-import { cookSearch, MealMenu, servingsOf } from "./meal-tile"
+import { howMuch } from "./how-much"
+import { cookSearch, MealMenu } from "./meal-tile"
 import { nextMealQuery, type PlanEntry } from "./queries"
 import { usePlanActions } from "./use-plan-actions"
 import { useWhyText } from "./why"
@@ -69,7 +70,7 @@ export function MealHero({
             day: formatWeekday(entry.date, i18n.language),
           })
   const name = entry.recipe?.name ?? entry.note ?? ""
-  const servings = servingsOf(entry)
+  const amount = howMuch(t, entry)
   const minutes = entry.recipe?.totalMinutes ?? null
   // The photo and the name open the recipe as this meal, with its side,
   // and from the Plan page its Plan link comes back to this week.
@@ -135,11 +136,9 @@ export function MealHero({
               {whyText(entry.why)}
             </p>
           )}
-          {(servings != null || minutes != null || facts) && (
+          {(amount != null || minutes != null || facts) && (
             <div className="flex flex-wrap gap-1.5">
-              {servings != null && (
-                <Fact>{t("plan.servings", { count: servings })}</Fact>
-              )}
+              {amount != null && <Fact>{amount}</Fact>}
               {minutes != null && <Fact>{formatMinutes(t, minutes)}</Fact>}
               {facts}
             </div>

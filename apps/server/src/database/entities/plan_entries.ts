@@ -56,6 +56,8 @@ export const PlanEntry = defineEntity({
     note: p.text().nullable(),
     /** None means the recipe's own servings. */
     servings: p.double().nullable(),
+    /** How many times the recipe, when it doesn't say its servings; none is once. */
+    batches: p.double().nullable(),
     status: p.enum(PLAN_STATUSES).default("planned"),
     /** When it was marked cooked: its recipe and side were made then. */
     cookedAt: p.datetime().nullable(),

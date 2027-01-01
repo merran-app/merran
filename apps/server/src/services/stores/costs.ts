@@ -145,7 +145,15 @@ export async function budgetForSuggest(
     const total = recipe && costShown(recipe.cost) ? recipe.cost.total : null
     return total === null
       ? sum
-      : sum + costFor(total, toNumber(entry.servings), recipe!.servings)
+      : sum +
+          costFor(
+            total,
+            {
+              servings: toNumber(entry.servings),
+              batches: toNumber(entry.batches),
+            },
+            recipe!.servings
+          )
   }, 0)
   const days = daysBetween(from, to) + 1
   return {

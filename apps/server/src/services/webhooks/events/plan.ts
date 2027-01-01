@@ -27,13 +27,15 @@ function movedBetween(before: EntrySnapshot, after: EntrySnapshot): boolean {
 }
 
 /**
- * Whether what a meal is has changed: its dishes, note or servings.
+ * Whether what a meal is has changed: its dishes, note or how much of it.
  * Servings given as a meal is marked made are how many it made, not a
  * change to the plan, so they don't count then.
  */
 function changedBetween(before: EntrySnapshot, after: EntrySnapshot): boolean {
   const madeNow = after.status === "cooked" && before.status !== "cooked"
-  const servingsChanged = before.servings !== after.servings && !madeNow
+  const servingsChanged =
+    !madeNow &&
+    (before.servings !== after.servings || before.batches !== after.batches)
   return (
     before.recipe !== after.recipe ||
     before.withRecipe !== after.withRecipe ||

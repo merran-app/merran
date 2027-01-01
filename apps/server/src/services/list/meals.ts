@@ -203,7 +203,7 @@ export async function relistRestored(
 }
 
 /**
- * What a meal on the list is shopped for: its recipe, side and servings,
+ * What a meal on the list is shopped for: its recipe, side and how much,
  * unless it's skipped or a note. Null when it isn't on the list.
  */
 export function shoppingFor(entry: PlanEntry) {
@@ -213,6 +213,7 @@ export function shoppingFor(entry: PlanEntry) {
     entry.recipe.id,
     entry.withRecipe?.id,
     toNumber(entry.servings),
+    toNumber(entry.batches),
     JSON.stringify(entry.variants ?? []),
   ].join(" ")
 }

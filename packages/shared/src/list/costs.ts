@@ -1,5 +1,6 @@
 import { kindOf } from "../foods/kinds.ts"
 import { gramsEach } from "../foods/vocabulary.ts"
+import { timesMade, type PlannedAmount } from "../plan/times-made.ts"
 import { guessAisle } from "./aisles.ts"
 import { amountRatio, type Amount } from "./amounts.ts"
 import { lineFoods, type LineFood } from "./food.ts"
@@ -162,13 +163,11 @@ export function costShown(cost: RecipeCost | null | undefined) {
     : null
 }
 
-/** A planned meal's cost: the recipe's, for the servings planned. */
+/** A planned meal's cost: the recipe's, for as much of it as is planned. */
 export function costFor(
   total: number,
-  servings: number | null,
+  planned: PlannedAmount,
   recipeServings: number | null
 ) {
-  return servings && recipeServings
-    ? (total * servings) / recipeServings
-    : total
+  return total * timesMade(planned, recipeServings)
 }

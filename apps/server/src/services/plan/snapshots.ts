@@ -15,6 +15,7 @@ export function snapshotOf(entry: PlanEntry) {
     withRecipe: entry.withRecipe?.id ?? null,
     note: entry.note ?? null,
     servings: toNumber(entry.servings),
+    batches: toNumber(entry.batches),
     listedAt: entry.listedAt?.toISOString() ?? null,
     why: entry.why ?? null,
     cookedAt: entry.cookedAt?.toISOString() ?? null,

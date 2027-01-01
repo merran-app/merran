@@ -71,7 +71,7 @@ export function PlanPage({ week: asked }: { week?: string }) {
         if (!cost || entry.status === "skipped") return sum
         return (
           (sum ?? 0) +
-          costFor(cost.total, entry.servings, entry.recipe?.servings ?? null)
+          costFor(cost.total, entry, entry.recipe?.servings ?? null)
         )
       }, null)
   const money = (cents: number) =>

@@ -47,6 +47,19 @@ describe("reading an ingredient line", () => {
     ["1,5 l water", 1.5, null, "liter", "water", null],
     ["- 1 cup rice", 1, null, "cup", "rice", null],
     ["▢ 2 tablespoons butter", 2, null, "tablespoon", "butter", null],
+    ["1,000 g flour", 1000, null, "gram", "flour", null],
+    ["0,250 kg flour", 0.25, null, "kilogram", "flour", null],
+    [".5 cup milk", 0.5, null, "cup", "milk", null],
+    ["half a cup milk", 0.5, null, "cup", "milk", null],
+    ["half an onion", 0.5, null, null, "onion", null],
+    ["1/2 of an onion", 0.5, null, null, "onion", null],
+    ["one and a half cups milk", 1.5, null, "cup", "milk", null],
+    ["a dozen eggs", 12, null, null, "eggs", null],
+    ["half a dozen eggs", 6, null, null, "eggs", null],
+    ["2 dl milk", 2, null, "deciliter", "milk", null],
+    ["1 tin coconut milk", 1, null, "can", "coconut milk", null],
+    ["2 x 400g tins tomatoes", 2, null, "can", "tomatoes", "400g"],
+    ["1-inch piece ginger", 1, null, null, "ginger", null],
     // Another way to measure it isn't part of the food.
     ["½ cup (75 g) butter", 0.5, null, "cup", "butter", "75 g"],
     [
@@ -112,6 +125,13 @@ describe("reading an ingredient line", () => {
       note,
     })
   })
+
+  test.each(["2% milk", "00 flour", "9-inch pie crust", "half and half"])(
+    "a number in a food's name isn't how much: %s",
+    (line) => {
+      expect(parseIngredient(line).quantity).toBeNull()
+    }
+  )
 
   test("its parts put back together are the line", () => {
     for (const line of [

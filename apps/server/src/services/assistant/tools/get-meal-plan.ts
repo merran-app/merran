@@ -34,6 +34,7 @@ export function getMealPlanTool({
           with: entry.withRecipe?.name ?? null,
           note: entry.note,
           servings: entry.servings,
+          timesMade: entry.batches,
         })),
       }
     },

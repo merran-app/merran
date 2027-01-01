@@ -58,8 +58,11 @@ export function ChangeMealDialog({
     anyDay: entry.anyDay,
     meal: entry.meal,
   })
-  const [servings, setServings] = React.useState(
-    entry.servings == null ? "" : String(entry.servings)
+  // A recipe that doesn't say its servings is planned by how many times.
+  const countsServings = entry.recipe?.servings != null
+  const planned = countsServings ? entry.servings : entry.batches
+  const [amount, setAmount] = React.useState(
+    planned == null ? "" : String(planned)
   )
   const [note, setNote] = React.useState(entry.note ?? "")
   const [side, setSide] = React.useState(entry.withRecipe)
@@ -78,8 +81,11 @@ export function ChangeMealDialog({
     }
     if (destination.meal !== entry.meal) changes.meal = destination.meal
     if (entry.recipe) {
-      const wanted = servings.trim() ? Number(servings) : null
-      if (wanted !== entry.servings) changes.servings = wanted
+      const wanted = amount.trim() ? Number(amount) : null
+      if (wanted !== planned) {
+        if (countsServings) changes.servings = wanted
+        else changes.batches = wanted
+      }
       if ((side?.id ?? null) !== (entry.withRecipe?.id ?? null)) {
         changes.withRecipe = side?.id ?? null
       }
@@ -148,7 +154,7 @@ export function ChangeMealDialog({
                     <>
                       <Field>
                         <FieldLabel htmlFor="plan-servings">
-                          {t("plan.servings")}
+                          {t(countsServings ? "plan.servings" : "plan.batches")}
                         </FieldLabel>
                         <Input
                           id="plan-servings"
@@ -156,21 +162,17 @@ export function ChangeMealDialog({
                           inputMode="decimal"
                           min={0.25}
                           step="any"
-                          placeholder={
-                            entry.recipe.servings == null
-                              ? undefined
-                              : String(entry.recipe.servings)
-                          }
-                          value={servings}
-                          onChange={(event) => setServings(event.target.value)}
+                          placeholder={String(entry.recipe.servings ?? 1)}
+                          value={amount}
+                          onChange={(event) => setAmount(event.target.value)}
                         />
-                        {entry.recipe.servings != null && (
-                          <FieldDescription>
-                            {t("plan.servingsHint", {
-                              count: entry.recipe.servings,
-                            })}
-                          </FieldDescription>
-                        )}
+                        <FieldDescription>
+                          {entry.recipe.servings == null
+                            ? t("plan.batchesHint")
+                            : t("plan.servingsHint", {
+                                count: entry.recipe.servings,
+                              })}
+                        </FieldDescription>
                       </Field>
                       <Field>
                         <FieldLabel>{t("plan.side")}</FieldLabel>

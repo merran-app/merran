@@ -6,7 +6,12 @@ import {
   PlusSignIcon,
 } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
-import { displayIngredient, type UnitSystem } from "@merran/shared"
+import {
+  displayIngredient,
+  timesMade,
+  type PlannedAmount,
+  type UnitSystem,
+} from "@merran/shared"
 import * as React from "react"
 import { useTranslation } from "react-i18next"
 
@@ -17,6 +22,7 @@ import { cn } from "@/lib/utils"
 
 import { formatServings } from "./format"
 import type { Recipe } from "./queries"
+import { canMakeLess, fewerServings, moreServings } from "./servings-steps"
 import type { SwappedLine } from "./swaps/this-time"
 import type { LeftOutLine } from "./use-tastes"
 
@@ -33,20 +39,25 @@ export function bySection<T extends { section: string | null }>(lines: T[]) {
   return groups
 }
 
-/** How many it's made for: the recipe's servings, or a multiple of it. */
-export function useServings(recipe: Recipe) {
+/**
+ * How many it's made for: the recipe's servings, or a multiple of it. A
+ * planned meal starts at as much as is `planned`.
+ */
+export function useServings(recipe: Recipe, planned?: PlannedAmount) {
   const base = recipe.servings
-  const [amount, setAmount] = React.useState(base ?? 1)
-  const step = base === null || amount <= 2 ? 0.5 : 1
+  const times = planned ? timesMade(planned, base) : 1
+  const start = Math.round((base ?? 1) * times * 100) / 100
+  const [amount, setAmount] = React.useState(start)
+  const countsServings = base !== null
   return {
     /** What the amounts are multiplied by. */
     factor: base ? amount / base : amount,
     amount,
     base,
-    more: () => setAmount((value) => value + step),
-    fewer: () => setAmount((value) => Math.max(step, value - step)),
-    reset: () => setAmount(base ?? 1),
-    changed: amount !== (base ?? 1),
+    more: () => setAmount((value) => moreServings(value, countsServings)),
+    fewer: () => setAmount((value) => fewerServings(value, countsServings)),
+    reset: () => setAmount(start),
+    changed: amount !== start,
   }
 }
 
@@ -79,6 +90,7 @@ export function ServingsStepper({ servings }: { servings: Servings }) {
         variant="outline"
         size="icon-sm"
         onClick={servings.fewer}
+        disabled={!canMakeLess(servings.amount)}
         aria-label={t("recipes.fewerServings")}
       >
         <HugeiconsIcon icon={MinusSignIcon} strokeWidth={2} />

@@ -126,11 +126,12 @@ export async function calendarFeed(
     const links = [
       ...new Set(dishes.flatMap((entry) => recipeLinks(entry, baseUrl))),
     ]
-    const servings = dishes.flatMap((entry) =>
-      entry.servings
-        ? [`${displayName(entry)}: ${entry.servings} servings`]
-        : []
-    )
+    const servings = dishes.flatMap((entry) => {
+      if (entry.servings) {
+        return [`${displayName(entry)}: ${entry.servings} servings`]
+      }
+      return entry.batches ? [`${displayName(entry)}: ${entry.batches}×`] : []
+    })
     const notes = dishes.flatMap((entry) =>
       entry.recipe && entry.note ? [entry.note] : []
     )

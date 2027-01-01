@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 
 import { formatDay } from "@/features/plan/format"
+import { howMuch } from "@/features/plan/how-much"
 import { useHouseholdClock } from "@/features/plan/queries"
 import { api, ApiError, unwrap, type Schemas } from "@/lib/api/client"
 
@@ -19,6 +20,8 @@ type RecipeToAdd = {
   withRecipe?: string | null
   /** None for the recipe's own servings. */
   servings?: number | null
+  /** How many times it's made, when the recipe doesn't say its servings. */
+  batches?: number | null
   /**
    * Made tonight, on the week's last day: this week's plan rather than
    * next week's. Asked for, when it isn't given and it's that day.
@@ -89,7 +92,20 @@ export function useAddRecipeToList() {
       : t("list.recipe.onPlan")
   }
 
-  async function add({ recipe, withRecipe, servings, tonight }: RecipeToAdd) {
+  /** Where the meal is, and how many it's for: "… 6 servings.". */
+  function describe(entry: Schemas["PlanEntry"]) {
+    const amount = howMuch(t, entry)
+    const where = whereOnPlan(entry)
+    return amount === null ? where : `${where} ${amount}.`
+  }
+
+  async function add({
+    recipe,
+    withRecipe,
+    servings,
+    batches,
+    tonight,
+  }: RecipeToAdd) {
     let forTonight = tonight
     if (forTonight === undefined && lastDay) {
       const reply = await askTonight(recipe.name)
@@ -105,13 +121,14 @@ export function useAddRecipeToList() {
             recipe: recipe.id,
             withRecipe: withRecipe ?? null,
             servings: servings ?? null,
+            batches: batches ?? null,
             tonight: forTonight ?? false,
           },
         })
       )
       await refresh()
       toast.success(t("list.recipe.added", { name: recipe.name }), {
-        description: whereOnPlan(done.entry),
+        description: describe(done.entry),
         duration: UNDO_MS,
         action: {
           label: t("list.undo"),

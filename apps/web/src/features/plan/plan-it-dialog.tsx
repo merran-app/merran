@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/dialog"
 import { Spinner } from "@/components/ui/spinner"
 
+import { howMuch } from "./how-much"
 import {
   PLAN_PICKER_DIALOG,
   PlanDestinationLabel,
@@ -33,13 +34,16 @@ function usualDestination(today: string, meal: Meal): Destination {
 export function PlanItDialog({
   recipe,
   servings,
+  batches,
   withRecipe,
   open,
   onOpenChange,
 }: {
-  recipe: { id: string; name: string }
+  recipe: { id: string; name: string; servings: number | null }
   /** The servings shown, when they aren't the recipe's own. */
   servings: number | null
+  /** How many times it's made, when the recipe doesn't say its servings. */
+  batches: number | null
   withRecipe: { id: string } | null
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -52,6 +56,8 @@ export function PlanItDialog({
     usualDestination(clock.today, usualMeal)
   )
   const [busy, setBusy] = React.useState(false)
+  // How much it's planned for, said before and after: it's what the list buys.
+  const howMany = howMuch(t, { servings, batches, recipe })
 
   // Each time it opens, start again from the usual slot, so the one picked
   // last time isn't planned again by mistake, and Plan it stays one click
@@ -70,10 +76,13 @@ export function PlanItDialog({
       recipe: recipe.id,
       withRecipe: withRecipe?.id ?? null,
       servings,
+      batches,
     })
     setBusy(false)
     if (!added) return
-    toast.success(t("plan.planned", { name: recipe.name }))
+    toast.success(t("plan.planned", { name: recipe.name }), {
+      description: howMany,
+    })
     onOpenChange(false)
   }
 
@@ -93,7 +102,12 @@ export function PlanItDialog({
           onSelect={setDestination}
         />
         <DialogFooter className="flex-col sm:items-center sm:justify-between">
-          <PlanDestinationLabel destination={destination} />
+          <div>
+            <PlanDestinationLabel destination={destination} />
+            {howMany && (
+              <p className="text-sm text-muted-foreground">{howMany}</p>
+            )}
+          </div>
           <Button disabled={busy} onClick={() => void plan()}>
             {busy && <Spinner data-icon="inline-start" />}
             {t("plan.planIt")}

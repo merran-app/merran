@@ -2,7 +2,14 @@ import { z } from "@hono/zod-openapi"
 import { ITEM_SOURCES, MEALS } from "../../database/entities/index.ts"
 import { IDS, TIMES } from "./examples.ts"
 import { PantrySnapshotSchema } from "./pantry.ts"
-import { MealSchema, PLAN_ENTRY, PlanEntrySchema, servings } from "./plan.ts"
+import {
+  batches,
+  BATCHES,
+  MealSchema,
+  PLAN_ENTRY,
+  PlanEntrySchema,
+  servings,
+} from "./plan.ts"
 
 // The shopping lists: what to buy, by aisle, on whichever list the
 // household sorts it onto; from the plan, typed in, or every week.
@@ -474,6 +481,7 @@ export const RecipeToListSchema = z
     servings: servings.nullish().openapi({
       description: "None for the recipe's own servings.",
     }),
+    batches: batches.nullish().openapi({ description: BATCHES }),
     meal: MealSchema.optional().openapi({
       description:
         "The meal in the week's pool it goes in: dinner if the household plans dinners, or its first meal, if not given.",
@@ -501,9 +509,21 @@ export const RecipeOnListUndoSchema = z
     servings: z.number().nullable().openapi({
       description: "The meal's servings before, for one planned already.",
     }),
+    batches: z
+      .number()
+      .nullish()
+      .openapi({
+        description: "The meal's batches before, for one planned already.",
+      })
+      .transform((value) => value ?? null),
   })
   .openapi("RecipeOnListUndo", {
-    example: { entry: IDS.planEntry, made: true, servings: null },
+    example: {
+      entry: IDS.planEntry,
+      made: true,
+      servings: null,
+      batches: null,
+    },
   })
 
 export const RecipeListedSchema = z
@@ -533,7 +553,7 @@ export const RecipeListedSchema = z
     example: {
       entry: { ...PLAN_ENTRY, anyDay: true, date: "2026-10-12" },
       made: true,
-      undo: { entry: IDS.planEntry, made: true, servings: null },
+      undo: { entry: IDS.planEntry, made: true, servings: null, batches: null },
       added: 6,
       merged: 1,
       onHand: ["salt"],

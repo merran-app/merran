@@ -435,7 +435,9 @@ export function readAmount(
   const typed = text.trim()
   if (!typed) return { quantity: null, unit: null, amountText: null }
   const parsed = parseIngredient(`${typed} x`)
-  return parsed.quantity !== null && parsed.food === "x"
+  // "Half a bag" and "a dozen" stay as they're said.
+  const inWords = /\bhalf\s+an?\b|\bdozen\b/i.test(typed)
+  return parsed.quantity !== null && parsed.food === "x" && !inWords
     ? {
         quantity: parsed.quantityMax ?? parsed.quantity,
         unit: parsed.unitId,

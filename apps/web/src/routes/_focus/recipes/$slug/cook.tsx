@@ -1,3 +1,4 @@
+import { timesMade } from "@merran/shared"
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
@@ -64,10 +65,12 @@ function CookPage() {
   if (entry && entry.recipe?.id !== recipe.id)
     return <p role="alert">{t("shopping.contextMismatch")}</p>
   const cookingRecipe = mealRecipe(recipe, entry)
-  const cookingScale =
-    entry?.servings != null && cookingRecipe.servings
-      ? entry.servings / cookingRecipe.servings
-      : scale
+  // As much as is planned, when the plan says; else as its page had it.
+  const plannedAmount =
+    entry && (entry.servings != null || entry.batches != null)
+  const cookingScale = plannedAmount
+    ? timesMade(entry, cookingRecipe.servings)
+    : scale
   // Fresh for each recipe, pairing and scale, picking up where that was left.
   return (
     <CookView

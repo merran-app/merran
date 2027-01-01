@@ -70,9 +70,9 @@ export function weighable(text: string): Weighable | null {
   }
 }
 
-/** "(15 oz)", "(14.5-ounce)", "(400 g)" or "(12 fl oz)". */
+/** "(15 oz)", "14.5-ounce", "x 400 g" or "(12 fl oz)". */
 function packSize(between: string) {
-  const match = /\(\s*([\d.]+)\s*-?\s*([a-z. ]+?)\s*\)/i.exec(between)
+  const match = /^\s*[(x×]?\s*([\d.]+)\s*-?\s*([a-z. ]+?)\s*\)?$/i.exec(between)
   if (!match) return null
   const amount = Number(match[1])
   const word = match[2]!.toLowerCase().replace(/\.$/, "")

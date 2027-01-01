@@ -1,5 +1,6 @@
 import { findFood, singular } from "../foods/vocabulary.ts"
-import { bareFood, parseIngredient } from "../ingredients/parse.ts"
+import { bareFood, parseIngredient, plusAmount } from "../ingredients/parse.ts"
+import { UNITS_BY_ID } from "../units/units.ts"
 import { aisleByWords } from "./aisles.ts"
 
 // The thing to buy in an ingredient line, named so the same food matches
@@ -269,16 +270,28 @@ export function lineFoods(line: string): LineFood[] {
   const parsed = parseIngredient(line)
   const whole = named(parsed.food ?? parsed.text)
   if (!whole.name) return []
+  const extra = extraAmount(parsed)
   return (
     partedFoods(parsed) ?? [
       {
         ...whole,
-        quantity: parsed.quantity,
-        quantityMax: parsed.quantityMax,
+        quantity: parsed.quantity === null ? null : parsed.quantity + extra,
+        quantityMax:
+          parsed.quantityMax === null ? null : parsed.quantityMax + extra,
         unitId: parsed.unitId,
       },
     ]
   )
+}
+
+/** What's added to an amount, in its unit: ⅛ for "1 cup plus 2 tbsp". */
+function extraAmount(parsed: ReturnType<typeof parseIngredient>) {
+  const plus = plusAmount(parsed.parts?.rest ?? "")
+  const unit = parsed.unitId ? UNITS_BY_ID.get(parsed.unitId) : undefined
+  const plusUnit = plus ? UNITS_BY_ID.get(plus.unitId) : undefined
+  if (!plus || !unit?.toBase || !plusUnit?.toBase) return 0
+  if (unit.kind !== plusUnit.kind) return 0
+  return (plus.quantity * plusUnit.toBase) / unit.toBase
 }
 
 /** The foods a line names when it names more than one, else null. */

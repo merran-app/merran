@@ -35,7 +35,6 @@ const NUMBER_WORDS: Record<string, number> = {
   eleven: 11,
   twelve: 12,
   dozen: 12,
-  half: 0.5,
 }
 
 /** Words after "a" or "an" that make the amount vague, not one: "a few sprigs". */
@@ -48,11 +47,34 @@ const VAGUE_AFTER_A = new Set([
   "drizzle",
 ])
 
-const NUMBER = String.raw`(?:\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:[.,]\d+)?)`
+export const NUMBER = String.raw`(?:\d{1,3}(?:,\d{3})+(?!\d)|\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:[.,]\d+)?)`
 const QUANTITY = new RegExp(
   `^(${NUMBER})(?:\\s*(?:-|–|—|to|or)\\s*(${NUMBER}))?`,
   "i"
 )
+
+/** "Half an onion", "a half cup", but not "half and half". */
+const HALF =
+  /^(?:(?:an?|one)\s+)?half\b(?!\s*(?:-|&|and\b))(?:\s+of)?(?:\s+an?\b)?/i
+
+/** "One and a half cups", "1 and a half cups". */
+const AND_A_HALF = /^([a-z]+|\d+)\s+and\s+a\s+half\b/i
+
+/** What a fraction is of: "½ a lemon", "½ of an onion". */
+const OF_ONE = /^\s+(?:of\s+)?an?(?=\s)/i
+
+const DOZEN = /^\s+dozen\b/i
+
+/**
+ * Numbers that name a food or its size, not how much of it: "2% milk", "00
+ * flour", "9-inch pie crust". "1-inch piece of ginger" is an amount.
+ */
+const NOT_AN_AMOUNT =
+  /^(?:\d+(?:[.,]\d+)?\s*%|0\d|7[\s-]?up\b|\d+(?:\.\d+)?[\s-]*inch\b(?!\s+(?:piece|knob|thumb|chunk|stick|length|(?:fresh\s+|root\s+)*(?:ginger|turmeric|galangal|cinnamon|lemongrass|kombu))))/i
+
+/** A length before what it's of: "-inch piece of" in "1-inch piece of ginger". */
+const LENGTH =
+  /^[-–\s]*(?:inch(?:es)?|cm)\s+(?:(?:piece|knob|thumb|chunk|stick|length)s?\s+)?(?:of\s+)?/i
 
 // Single letters are case-sensitive: "t" is a teaspoon, "T" a tablespoon.
 const CASE_SENSITIVE = new Map<string, Unit>()
@@ -70,15 +92,19 @@ for (const unit of UNITS) {
   }
 }
 
-function findUnit(token: string): Unit | undefined {
+export function findUnit(token: string): Unit | undefined {
   const bare = token.replace(/\.$/, "")
   if (bare.length === 1) return CASE_SENSITIVE.get(bare)
   return UNIT_LOOKUP.get(bare.toLowerCase())
 }
 
-/** "1 1/2" → 1.5, "3/4" → 0.75, "1,5" → 1.5. */
+/** "1 1/2" → 1.5, "3/4" → 0.75, "1,5" → 1.5, "1,000" → 1000. */
 export function parseNumber(text: string): number {
   const value = text.trim()
+  // A comma before three digits parts thousands, except in "0,250".
+  if (/^[1-9]\d{0,2}(?:,\d{3})+$/.test(value)) {
+    return Number(value.replaceAll(",", ""))
+  }
   const mixed = value.match(/^(\d+)\s+(\d+)\/(\d+)$/)
   if (mixed) return Number(mixed[1]) + Number(mixed[2]) / Number(mixed[3])
   const fraction = value.match(/^(\d+)\/(\d+)$/)
@@ -219,6 +245,13 @@ function withoutOtherAmount(body: string, asides: string[]): string {
 const PACK_SIZE =
   /^\s+(\d+(?:\.\d+)?\s*-?\s*(?:oz|ounces?|fl\.?\s*oz|g|grams?|lbs?|pounds?|ml|l|liters?|litres?)\.?)(?=\s+(?:cans?|jars?|bags?|box(?:es)?|packages?|packets?|pkgs?\.?|blocks?|containers?|cartons?|envelopes?|sleeves?|bottles?|tubs?|tubes?|pouch(?:es)?|loa(?:f|ves)|bars?|logs?)\b)/i
 
+/** How big each is, after "x": "400g" in "2 x 400g cans tomatoes". */
+const TIMES_SIZE =
+  /^\s*[x×]\s*(\d+(?:[.,]\d+)?\s*-?\s*(?:g|grams?|kg|ml|cl|l|oz|ounces?|lbs?|pounds?)\b\.?)/i
+
+/** "x" alone between a number and the food: "2 x onions". */
+const TIMES = /^\s*[x×](?=\s+[a-z])/i
+
 /** A size before a unit: "2 large cloves garlic", "1 heaped tbsp flour". */
 const UNIT_SIZE =
   /^(?:large|small|medium|big|heaped|heaping|level|scant|generous|good|packed|rounded)$/i
@@ -311,6 +344,8 @@ export function normalizeIngredientLine(line: string) {
         whole ? `${whole} ${UNICODE_FRACTIONS[frac]}` : UNICODE_FRACTIONS[frac]!
       )
       .replace(/(\d)\s*⁄\s*(\d)/g, "$1/$2")
+      // ".5 cup" is 0.5 cup.
+      .replace(/(^|[\s(])\.(\d)/g, "$10.$2")
       // "1 and 1/2 cups" is 1 1/2 cups.
       .replace(/\b(\d+)\s+and\s+(\d+\/\d+)/g, "$1 $2")
       // So is "1-1/2 cups": a whole number and a fraction, not 1 to 1/2.
@@ -327,6 +362,64 @@ export function normalizeIngredientLine(line: string) {
 /** Words before an amount that only say it's rough: "about 3", "heaping ½". */
 const ROUGHLY =
   /^(?:about|approx\.?|approximately|roughly|around|~|heaping|heaped|scant|shy|level|generous|a\s+(?:heaping|heaped|scant|shy|generous|good))\s+(?=\d)/i
+
+/** The amount a line starts with, and the words it's said in. */
+type Leading = { quantity: number; quantityMax: number | null; text: string }
+
+/** An amount in words: "half an onion", "one and a half cups", "two eggs". */
+function amountInWords(text: string): Leading | null {
+  const half = text.match(HALF)
+  if (half) return { quantity: 0.5, quantityMax: null, text: half[0] }
+
+  const andAHalf = text.match(AND_A_HALF)
+  if (andAHalf) {
+    const whole =
+      NUMBER_WORDS[andAHalf[1]!.toLowerCase()] ?? Number(andAHalf[1])
+    if (Number.isFinite(whole)) {
+      return { quantity: whole + 0.5, quantityMax: null, text: andAHalf[0] }
+    }
+  }
+
+  const word = text.match(/^([a-z]+)\b/i)
+  const value = word ? NUMBER_WORDS[word[1]!.toLowerCase()] : undefined
+  if (!word || value === undefined) return null
+  const next = text.slice(word[0].length).trim().split(/\s+/)[0]?.toLowerCase()
+  const vague = value === 1 && next !== undefined && VAGUE_AFTER_A.has(next)
+  return vague ? null : { quantity: value, quantityMax: null, text: word[0] }
+}
+
+/** The amount a line starts with, in numbers or words, or null. */
+function leadingAmount(text: string): Leading | null {
+  // "Heaping ½ tsp": the amount, said as it's written when it isn't scaled.
+  const rough = text.match(ROUGHLY)?.[0] ?? ""
+  const line = text.slice(rough.length)
+  if (NOT_AN_AMOUNT.test(line)) return null
+
+  const numeric = AND_A_HALF.test(line) ? null : line.match(QUANTITY)
+  let amount: Leading | null
+  if (numeric) {
+    amount = {
+      quantity: parseNumber(numeric[1]!),
+      quantityMax: numeric[2] ? parseNumber(numeric[2]) : null,
+      text: rough + numeric[0],
+    }
+    const ofOne =
+      amount.quantity < 1 && text.slice(amount.text.length).match(OF_ONE)
+    if (ofOne) amount.text += ofOne[0]
+  } else {
+    amount = amountInWords(line)
+    if (amount) amount.text = rough + amount.text
+  }
+  if (!amount) return null
+
+  const dozen = text.slice(amount.text.length).match(DOZEN)
+  if (!dozen) return amount
+  return {
+    quantity: amount.quantity * 12,
+    quantityMax: amount.quantityMax === null ? null : amount.quantityMax * 12,
+    text: amount.text + dozen[0],
+  }
+}
 
 export type ParsedIngredient = {
   /** The tidied line, exactly what's shown when nothing is scaled. */
@@ -355,31 +448,10 @@ export type ParsedIngredient = {
  */
 export function parseIngredient(line: string): ParsedIngredient {
   const text = normalizeIngredientLine(line)
-  let quantity: number | null = null
-  let quantityMax: number | null = null
-  let quantityText = ""
-
-  // "Heaping ½ tsp": the amount, said as it's written when it isn't scaled.
-  const rough = text.match(ROUGHLY)?.[0] ?? ""
-  const numeric = text.slice(rough.length).match(QUANTITY)
-  if (numeric) {
-    quantity = parseNumber(numeric[1]!)
-    quantityMax = numeric[2] ? parseNumber(numeric[2]) : null
-    quantityText = rough + numeric[0]
-  } else {
-    const word = text.match(/^([a-z]+)\b/i)
-    const value = word ? NUMBER_WORDS[word[1]!.toLowerCase()] : undefined
-    const next = text
-      .slice(word?.[0].length ?? 0)
-      .trim()
-      .split(/\s+/)[0]
-      ?.toLowerCase()
-    const vague = value === 1 && next !== undefined && VAGUE_AFTER_A.has(next)
-    if (word && value !== undefined && !vague) {
-      quantity = value
-      quantityText = word[0]
-    }
-  }
+  const leading = leadingAmount(text)
+  const quantity = leading?.quantity ?? null
+  const quantityMax = leading?.quantityMax ?? null
+  const quantityText = leading?.text ?? ""
 
   let cursor = quantityText.length
   let between = ""
@@ -392,12 +464,16 @@ export function parseIngredient(line: string): ParsedIngredient {
     // as does one without them, "1 10.5 oz. can soup".
     const size =
       text.slice(cursor).match(/^\s*\(([^)]+)\)/) ??
+      text.slice(cursor).match(TIMES_SIZE) ??
       text.slice(cursor).match(PACK_SIZE) ??
       text.slice(cursor).match(HYPHEN_SIZE)
     if (size) {
       sizeNote = size[1]!.trim()
       between = size[0]
       cursor += size[0].length
+    } else {
+      between = text.slice(cursor).match(TIMES)?.[0] ?? ""
+      cursor += between.length
     }
 
     const words = text
@@ -434,6 +510,12 @@ export function parseIngredient(line: string): ParsedIngredient {
   const asides: string[] = []
   if (unit) body = withoutOtherAmount(body, asides)
   else if (quantity === null) body = bareFood(body, asides)
+  else {
+    const length = body.match(LENGTH)
+    if (length && body.length > length[0].length) {
+      body = body.slice(length[0].length)
+    }
+  }
   asides.push(...bracketed.notes)
   let note: string | null = null
   // A comma between describing words is part of the food: "skinless,

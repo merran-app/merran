@@ -30,17 +30,20 @@ export type RecipeToList = {
   withRecipe?: string | null
   /** None means the recipe's own. */
   servings?: number | null
+  /** How many times the recipe, when it doesn't say its servings. */
+  batches?: number | null
   /** The pool's meal it goes in; dinner, or the household's first, if not. */
   meal?: Meal
   /** It's made today, so its week is this one, even on the week's last day. */
   tonight?: boolean
 }
 
-/** What Undo needs: the meal, whether adding made it, and its servings before. */
+/** What Undo needs: the meal, whether adding made it, and how much before. */
 export type RecipeOnListUndo = {
   entry: string
   made: boolean
   servings: number | null
+  batches: number | null
 }
 
 /**
@@ -71,17 +74,21 @@ async function waitingMeal(
   )
 }
 
-/** The meal planned already, with the servings asked for, onto the list. */
+/** The meal planned already, with as much as was asked for, onto the list. */
 async function listWaiting(
   em: EntityManager,
   householdId: string,
   entry: PlanEntry,
-  servings: number | null | undefined
+  { servings, batches }: Pick<RecipeToList, "servings" | "batches">
 ) {
   const before = snapshotOf(entry)
   const servingsBefore = toNumber(entry.servings)
-  const changed = servings != null && servings !== servingsBefore
-  if (changed) entry.servings = servings
+  const batchesBefore = toNumber(entry.batches)
+  const changed =
+    (servings != null && servings !== servingsBefore) ||
+    (batches != null && batches !== batchesBefore)
+  if (servings != null) entry.servings = servings
+  if (batches != null) entry.batches = batches
   const listed = await listMeals(em, householdId, [entry])
   if (changed) {
     await recordPlanEvents(em, householdId, {
@@ -93,6 +100,7 @@ async function listWaiting(
     entry: entry.id,
     made: false,
     servings: servingsBefore,
+    batches: batchesBefore,
   }
   return { listed, undo }
 }
@@ -117,6 +125,7 @@ async function listNew(
       recipe: input.recipe,
       withRecipe: input.withRecipe ?? null,
       servings: input.servings ?? null,
+      batches: input.batches ?? null,
     },
     clock.weekStartsOn
   )
@@ -124,7 +133,12 @@ async function listNew(
   const listed = await listMeals(em, householdId, [entry])
   // Said once it's listed, so webhooks hear of the meal as it is now.
   await recordPlanEvents(em, householdId, { before: [], after: [entry] })
-  const undo: RecipeOnListUndo = { entry: entry.id, made: true, servings: null }
+  const undo: RecipeOnListUndo = {
+    entry: entry.id,
+    made: true,
+    servings: null,
+    batches: null,
+  }
   return { entry, listed, undo }
 }
 
@@ -152,7 +166,7 @@ export async function addRecipeToList(
     const { entry, listed, undo } = waiting
       ? {
           entry: waiting,
-          ...(await listWaiting(tx, householdId, waiting, input.servings)),
+          ...(await listWaiting(tx, householdId, waiting, input)),
         }
       : await listNew(
           tx,
@@ -205,6 +219,7 @@ export async function undoRecipeOnList(
       { entry, was: shoppingFor(entry), now: null },
     ])
     entry.servings = undo.servings
+    entry.batches = undo.batches
     await recordPlanEvents(tx, householdId, {
       before: [before],
       after: [entry],
