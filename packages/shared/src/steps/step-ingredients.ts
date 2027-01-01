@@ -2,30 +2,27 @@ import {
   normalizeIngredientLine,
   parseIngredient,
 } from "../ingredients/parse.ts"
-
-// Words that describe an ingredient, or how much of it, rather than name it.
-const DESCRIPTIVE = new Set(
-  (
-    "all purpose fresh large small medium extra virgin chopped minced diced " +
-    "sliced ground whole dried finely roughly thinly freshly packed softened " +
-    "melted cold warm room temperature boneless skinless optional divided " +
-    "plus more less for serving taste and the into pieces piece about natural " +
-    "can cans tin tins jar jars pack packet bunch handful pinch heaped level " +
-    "good few some red green yellow white black brown light dark"
-  ).split(" ")
-)
-
-/** What a recipe makes, as a section of it: "Orange sauce", "For the glaze". */
-const PREPARATIONS = new Set(
-  (
-    "sauce dressing marinade glaze batter dough filling topping coating " +
-    "crust rub frosting icing gravy syrup mixture mix paste seasoning"
-  ).split(" ")
-)
+import { mentionsIn, type Mention } from "./step-mentions.ts"
+import {
+  BOTTLED_SAUCES,
+  DESCRIPTIVE,
+  FRUIT_PARTS,
+  GREASING,
+  KINDS,
+  NEVER_ALONE,
+  NOT_THEIR_PRODUCTS,
+  PREPARATIONS,
+  PRODUCTS,
+  SHAPES,
+  TOOLS,
+} from "./step-words.ts"
 
 /** A word's singular, so "cloves" in a step is the clove of "garlic clove". */
 function stem(word: string) {
   if (word.length <= 3 || word.endsWith("ss")) return word
+  // Not "leave", which is what a cook does to a dish.
+  if (word === "leaves") return "leaf"
+  if (word === "halves") return "half"
   if (word.endsWith("ies")) return `${word.slice(0, -3)}y`
   if (/(?:oes|ches|shes|xes)$/.test(word)) return word.slice(0, -2)
   return word.endsWith("s") ? word.slice(0, -1) : word
@@ -34,14 +31,17 @@ function stem(word: string) {
 /** Whether a word can name a food: not a describing word, nor a short one. */
 const naming = (word: string) => word.length >= 3 && !DESCRIPTIVE.has(word)
 
+/** "Half and half" as one word, so it isn't two halves of something. */
+const joinHalves = (text: string) =>
+  text.replace(/\bhalf(?:\s+|-)(?:and|&|n)(?:\s+|-)half\b/gi, "halfandhalf")
+
 /**
  * The names a line's food goes by, each as its words: "cornflour /
  * cornstarch" is cornflour or cornstarch, "salt and pepper" is salt and
  * pepper, "large garlic cloves" is garlic clove.
  */
 export function foodNames(food: string): string[][] {
-  return food
-    .toLowerCase()
+  return joinHalves(food.toLowerCase())
     .split(/\s*(?:\/|&|,|\bor\b|\band\b)\s*/)
     .map((part) =>
       part
@@ -52,25 +52,38 @@ export function foodNames(food: string): string[][] {
     .filter((words) => words.length > 0)
 }
 
-/** A step's words that can name a food, in order, with whether each is in an "except" clause. */
-function stepWords(text: string) {
-  const excepted: [number, number][] = []
-  for (const clause of text.matchAll(EXCEPT)) {
-    excepted.push([clause.index, clause.index + clause[0].length])
-  }
-  return [...text.toLowerCase().matchAll(/[a-z]+/g)]
-    .filter((word) => naming(word[0]))
-    .map((word) => ({
-      stem: stem(word[0]),
-      excepted: excepted.some(
-        ([start, end]) => word.index >= start && word.index < end
-      ),
-    }))
+/** A word of a step that can name a food, and where it is in the text. */
+type StepWord = {
+  raw: string
+  stem: string
+  start: number
+  end: number
+  /** Whether it can carry on the name before it: not past a comma or an "and". */
+  joined: boolean
+  mention: Mention
 }
 
-/** "except garlic and orange zest": what's named after it isn't used now. */
-const EXCEPT =
-  /\b(?:except(?:\s+for)?|other than|apart from|aside from|save for|but not)\b[^.;!?]*/gi
+/** A step's words that can name a food, in order. */
+function stepWords(text: string): StepWord[] {
+  const mentionAt = mentionsIn(text)
+  let previous = 0
+  return [...text.toLowerCase().matchAll(/[a-z]+/g)]
+    .filter((word) => naming(word[0]))
+    .map((word) => {
+      const between = text.slice(previous, word.index)
+      const start = word.index
+      const end = start + word[0].length
+      previous = end
+      return {
+        raw: word[0],
+        stem: stem(word[0]),
+        start,
+        end,
+        joined: !/[.,;:()/&]|\b(?:and|or)\b/i.test(between),
+        mention: mentionAt(start),
+      }
+    })
+}
 
 /** Words for the rest of a section's ingredients: "whisk in everything else". */
 const EVERYTHING_ELSE =
@@ -140,9 +153,95 @@ function statedAmounts(text: string) {
  * A line's food named in the step's words, from `start`, and how well:
  * a whole name ranks by its length, a food's last word ("the ginger" for
  * grated ginger) like a whole one-word name, and another word of it ("the
- * chicken" for chicken thighs) below that.
+ * chicken" for chicken thighs) below that, lowest when the line is only
+ * made from it ("the lemon" for lemon juice).
  */
-type Match = { line: StepLine; start: number; length: number; rank: number }
+type Match = {
+  line: StepLine
+  start: number
+  length: number
+  rank: number
+  /** It's called only that: "butter", not "peanut butter" or "brown sugar". */
+  plain: boolean
+  /** The step says its kind too: "the brown sugar". */
+  ofKind: boolean
+}
+
+const DETERMINED = /\b(?:the|your|these|those|all|remaining)\s+$/i
+
+/** Whether a word is what the cook does, or the shape of a cut: "chop the herbs", "cut into wedges". */
+function isCooksWord(text: string, word: StepWord) {
+  const before = text.slice(0, word.start)
+  const after = text.slice(word.end)
+  if (FRUIT_PARTS.has(word.stem)) {
+    if (DETERMINED.test(before)) return false
+    return (
+      /(?:^|[.;:!?,]\s*)$/.test(before) ||
+      /^\s+(?:the|a|an|both|half|each|your|one|\d)/i.test(after)
+    )
+  }
+  if (!SHAPES.has(word.stem)) return false
+  if (DETERMINED.test(before)) return false
+  const plural = word.raw !== word.stem
+  return !plural || /\b(?:in|into|to|as)\b[^.,;]{0,25}$/i.test(before)
+}
+
+/** Whether the food is part of a tool's name: "rice cooker". "Butter pan" greases it. */
+function isTool(text: string, first: StepWord, last: StepWord) {
+  const next = text.slice(last.end).match(/^[\s-]+([a-z]+)/i)?.[1]
+  if (!next || !TOOLS.has(next.toLowerCase())) return false
+  const greases =
+    GREASING.has(first.stem) &&
+    /(?:^|[.;:!?]\s*|\band\s+)$/i.test(text.slice(0, first.start))
+  return !greases
+}
+
+/** Pepper from the mill, which a step seasons with: not a bell pepper. */
+function isSeasoningPepper(text: string, word: StepWord) {
+  return (
+    word.raw === "pepper" &&
+    /\b(?:salt\b[\s,]*(?:and|&)?\s*(?:[a-z]+\s+)?|season\b[^.;!?]*)$/i.test(
+      text.slice(0, word.start)
+    )
+  )
+}
+
+const VEGETABLE_PEPPER =
+  /\b(?:bell|sweet|red|green|yellow|orange)\b.*\bpeppers?\b/i
+
+/** "A paste", "make the sauce": something the recipe makes, by its last word. */
+function isMadeHere(text: string, word: StepWord) {
+  return (
+    PREPARATIONS.has(word.stem) &&
+    /\b(?:an?|make|prepare)\s+(?:[a-z]+\s+){0,2}$/i.test(
+      text.slice(0, word.start)
+    )
+  )
+}
+
+/** How well one word of a longer name stands for it, or null when it doesn't. */
+function partialRank(
+  name: readonly string[],
+  word: string,
+  made: ReadonlySet<string>
+) {
+  const last = name.at(-1)!
+  if (word === last) {
+    if (made.has(word)) return null
+    const bottled = name.some((part) => BOTTLED_SAUCES.has(part))
+    if (word === "sauce" && bottled) return null
+    // Cheese is cheddar before it's cream cheese, butter before peanut butter.
+    const another = PRODUCTS.has(word) && NOT_THEIR_PRODUCTS.has(name[0]!)
+    return another ? 2 : 3
+  }
+  if (!name.includes(word) || NEVER_ALONE.has(word)) return null
+  if (!PRODUCTS.has(last)) return 2
+  return NOT_THEIR_PRODUCTS.has(word) ? null : 1
+}
+
+/** The words that tell a food's kinds apart, in some text: "brown", "ground". */
+const kindsIn = (text: string) =>
+  (text.toLowerCase().match(/[a-z]+/g) ?? []).filter((word) => KINDS.has(word))
 
 /**
  * Where each line's food is named in the step's words. What a section
@@ -150,76 +249,136 @@ type Match = { line: StepLine; start: number; length: number; rank: number }
  * with an orange sauce, "the sauce" is that sauce, not soy sauce.
  */
 function findMatches(
-  words: readonly { stem: string }[],
+  text: string,
+  words: readonly StepWord[],
   lines: readonly StepLine[],
   made: ReadonlySet<string>
 ) {
   const matches: Match[] = []
   for (const line of lines) {
     if (!line.food) continue
+    const kinds = kindsIn(line.food)
     for (const name of foodNames(line.food)) {
-      const last = name.at(-1)
       for (let start = 0; start < words.length; start++) {
-        const whole = name.every(
-          (word, offset) => words[start + offset]?.stem === word
-        )
-        if (whole) {
-          const length = name.length
-          matches.push({ line, start, length, rank: length * 2 + 1 })
+        const word = words[start]!
+        const whole = name.every((part, offset) => {
+          const at = words[start + offset]
+          return at?.stem === part && (offset === 0 || at.joined)
+        })
+        const length = whole ? name.length : 1
+        const rank = whole ? length * 2 + 1 : partialRank(name, word.stem, made)
+        if (rank === null) continue
+        if (isTool(text, word, words[start + length - 1]!)) continue
+        if (length === 1 && isCooksWord(text, word)) continue
+        if (!whole && isMadeHere(text, word)) continue
+        if (
+          length === 1 &&
+          VEGETABLE_PEPPER.test(line.food) &&
+          isSeasoningPepper(text, word)
+        ) {
           continue
         }
-        const word = words[start]!.stem
-        if (!name.includes(word)) continue
-        if (word === last && made.has(word)) continue
-        matches.push({ line, start, length: 1, rank: word === last ? 3 : 2 })
+
+        const before = text
+          .slice(0, word.start)
+          .match(/(?:[a-z]+[\s-]+){1,2}$/i)?.[0]
+        const said = kindsIn(before ?? "")
+        matches.push({
+          line,
+          start,
+          length,
+          rank,
+          plain: whole && kinds.length === 0,
+          ofKind: said.some((kind) => kinds.includes(kind)),
+        })
       }
     }
   }
   return matches
 }
 
+type StepContext = {
+  section: string | null
+  claimed: ReadonlySet<string>
+  amounts: readonly { quantity: number; unit: string }[]
+  /** The lines other steps name in full: "sesame oil". */
+  namedElsewhere: ReadonlySet<StepLine>
+}
+
 /**
  * The lines the step means where its words fit several: the best fit,
- * then the step's own section's, or else the ones no other step's section
- * claims, then the ones with an amount the step gives.
+ * of the kind it says, then the step's own section's, or else the ones no
+ * other step's section claims, then the ones with an amount the step gives,
+ * then the one called only that ("butter" before "peanut butter"), then the
+ * ones no other step names in full. "Both sugars" is all of them.
  */
 function bestFits(
+  word: StepWord,
   fits: readonly Match[],
-  context: {
-    section: string | null
-    claimed: ReadonlySet<string>
-    amounts: readonly { quantity: number; unit: string }[]
-  }
+  context: StepContext
 ) {
   const top = Math.max(...fits.map((fit) => fit.rank))
-  let lines = [
-    ...new Set(fits.filter((fit) => fit.rank === top).map((fit) => fit.line)),
-  ]
+  let best = fits.filter((fit) => fit.rank === top)
 
   const keyOf = (line: StepLine) =>
     line.section ? sectionKey(line.section) : null
-  const prefer = (keep: (line: StepLine) => boolean) => {
-    const kept = lines.filter(keep)
-    if (kept.length > 0) lines = kept
+  const prefer = (keep: (fit: Match) => boolean) => {
+    const kept = best.filter(keep)
+    if (kept.length > 0) best = kept
   }
-  if (context.section) prefer((line) => keyOf(line) === context.section)
-  else prefer((line) => !context.claimed.has(keyOf(line) ?? ""))
-  prefer((line) =>
+  prefer((fit) => fit.ofKind)
+  if (context.section) prefer(({ line }) => keyOf(line) === context.section)
+  else prefer(({ line }) => !context.claimed.has(keyOf(line) ?? ""))
+  prefer(({ line }) =>
     context.amounts.some(
       (amount) =>
         amount.unit === line.unit &&
         Math.abs(amount.quantity - (line.quantity ?? NaN)) < 0.01
     )
   )
-  return lines
+  if (word.raw !== "sugars") {
+    prefer((fit) => fit.plain)
+    prefer(({ line }) => !context.namedElsewhere.has(line))
+  }
+  return new Set(best.map((fit) => fit.line))
 }
+
+/** The preparations the recipe makes, by their last word: its sections', and "make the sauce". */
+function preparationsMade(
+  sections: ReadonlySet<string>,
+  steps: readonly RecipeStep[]
+) {
+  const names = [...sections, ...steps.map((step) => step.section ?? "")]
+  const made = new Set<string>()
+  for (const name of names) {
+    const word = foodNames(name).at(-1)?.at(-1)
+    if (word && PREPARATIONS.has(word)) made.add(word)
+  }
+  for (const { text } of steps) {
+    for (const word of stepWords(text)) {
+      const before = text.slice(0, word.start)
+      if (
+        PREPARATIONS.has(word.stem) &&
+        /\b(?:make|prepare)\s+(?:(?:the|a|an|your)\s+)?$/i.test(before)
+      ) {
+        made.add(word.stem)
+      }
+    }
+  }
+  return made
+}
+
+/** What a step names, by how it means it. */
+type Named = Record<Mention, Set<string>>
 
 /**
  * The ingredients a step uses, by id: "Add the garlic" is the garlic.
  * With the recipe's other steps, a step about one of its sections finds
  * that section's lines among lines for the same food ("the soy sauce" of
  * the sauce, not of the marinade), and "everything else" is the rest of
- * that section.
+ * that section. They also tell a food it only mentions from one it uses:
+ * "until the onion is soft" doesn't call for the onion an earlier step
+ * added. One that no other step uses is shown anyway, rather than never.
  */
 export function ingredientsInStep(
   step: string | RecipeStep,
@@ -232,41 +391,82 @@ export function ingredientsInStep(
       line.section ? [sectionKey(line.section)] : []
     )
   )
-  const { section, heading } = stepSection(current, sections)
+  const made = preparationsMade(sections, [current, ...steps])
   const claimed = new Set(
     steps.flatMap((other) => stepSection(other, sections).section ?? [])
   )
-  const made = new Set(
-    [...sections, ...steps.map((other) => other.section ?? "")].flatMap(
-      (name) => {
-        const word = foodNames(name).at(-1)?.at(-1)
-        return word && PREPARATIONS.has(word) ? [word] : []
-      }
-    )
-  )
 
-  // First words naming the section are its heading, not food it uses.
-  const text = heading ? current.text.slice(heading.length) : current.text
-  const words = stepWords(text)
-  const context = { section, claimed, amounts: statedAmounts(text) }
-
-  const matches = findMatches(words, ingredients, made)
-  const used = new Set<string>()
-  const excepted = new Set<string>()
-  words.forEach((word, at) => {
-    const fits = matches.filter(
-      (match) => at >= match.start && at < match.start + match.length
+  const read = (from: RecipeStep) => {
+    const { section, heading } = stepSection(from, sections)
+    // First words naming the section are its heading, not food it uses.
+    const text = joinHalves(
+      heading ? from.text.slice(heading.length) : from.text
     )
-    if (fits.length === 0) return
-    for (const line of bestFits(fits, context)) {
-      ;(word.excepted ? excepted : used).add(line.id)
+    const words = stepWords(text)
+    const matches = findMatches(text, words, ingredients, made)
+    return { section, text, words, matches }
+  }
+  const index = steps.indexOf(current)
+  const at =
+    index >= 0 ? index : steps.findIndex(({ text }) => text === current.text)
+  const reading = read(current)
+  const readings = steps.map((other, i) => (i === at ? reading : read(other)))
+
+  const namesIn = ({ section, text, words, matches }: typeof reading) => {
+    const named: Named = {
+      used: new Set(),
+      excluded: new Set(),
+      "already in": new Set(),
+      "another step's": new Set(),
     }
-  })
+    const others = readings.filter((other) => other.matches !== matches)
+    const context = {
+      section,
+      claimed,
+      amounts: statedAmounts(text),
+      namedElsewhere: new Set(
+        others.flatMap((other) =>
+          other.matches
+            .filter((match) => match.length > 1 || match.ofKind)
+            .map((match) => match.line)
+        )
+      ),
+    }
+    words.forEach((word, position) => {
+      const fits = matches.filter(
+        ({ start, length }) => position >= start && position < start + length
+      )
+      if (fits.length === 0) return
+      for (const line of bestFits(word, fits, context)) {
+        named[word.mention].add(line.id)
+      }
+    })
+    return named
+  }
 
+  const named = namesIn(reading)
+  const used = new Set(named.used)
+  const usedBy = (others: typeof readings) =>
+    new Set(others.flatMap((other) => [...namesIn(other).used]))
+
+  if (named["already in"].size > 0) {
+    const earlier = usedBy(readings.slice(0, Math.max(at, 0)))
+    for (const id of named["already in"]) if (!earlier.has(id)) used.add(id)
+  }
+  if (named["another step's"].size > 0) {
+    const elsewhere = usedBy(readings.filter((other) => other !== reading))
+    for (const id of named["another step's"]) {
+      if (!elsewhere.has(id)) used.add(id)
+    }
+  }
+
+  const { section, text } = reading
   if (section && EVERYTHING_ELSE.test(text)) {
     for (const line of ingredients) {
       const inSection = line.section && sectionKey(line.section) === section
-      if (inSection && !excepted.has(line.id)) used.add(line.id)
+      const leftOut =
+        named.excluded.has(line.id) || named["another step's"].has(line.id)
+      if (inSection && !leftOut) used.add(line.id)
     }
   }
   return used
