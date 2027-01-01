@@ -134,6 +134,7 @@ export function RecipeMenu({
         <PlanItDialog
           recipe={recipe}
           servings={null}
+          batches={null}
           withRecipe={null}
           open
           onOpenChange={closeWhenShut}

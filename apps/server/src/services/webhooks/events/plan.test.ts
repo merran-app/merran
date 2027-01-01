@@ -40,6 +40,7 @@ const meal = (id: string, changes: Partial<EntrySnapshot> = {}) =>
     withRecipe: null,
     note: null,
     servings: null,
+    batches: null,
     listedAt: null,
     why: null,
     cookedAt: null,

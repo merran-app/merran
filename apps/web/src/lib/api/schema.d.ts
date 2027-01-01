@@ -13540,6 +13540,7 @@ export interface components {
          *         },
          *         "note": null,
          *         "servings": null,
+         *         "batches": null,
          *         "why": [
          *           {
          *             "kind": "theme",
@@ -13553,7 +13554,8 @@ export interface components {
          *       "undo": {
          *         "entry": "0199e8b0-5a10-7a01-8b00-00000000001b",
          *         "made": true,
-         *         "servings": null
+         *         "servings": null,
+         *         "batches": null
          *       },
          *       "added": 6,
          *       "merged": 1,
@@ -13603,6 +13605,7 @@ export interface components {
          *       },
          *       "note": null,
          *       "servings": null,
+         *       "batches": null,
          *       "why": [
          *         {
          *           "kind": "theme",
@@ -13650,6 +13653,8 @@ export interface components {
             note: string | null;
             /** @description Null for the recipe's own servings. */
             servings: number | null;
+            /** @description How many times the recipe is made, for one that doesn't say its servings: 2 is twice. Null for once. Servings win when both are given. */
+            batches: number | null;
             /** @description Why it was picked, when Fill the week picked it: none otherwise. */
             why: components["schemas"]["Reason"][];
             /** Format: date-time */
@@ -13712,7 +13717,8 @@ export interface components {
          * @example {
          *       "entry": "0199e8b0-5a10-7a01-8b00-00000000001b",
          *       "made": true,
-         *       "servings": null
+         *       "servings": null,
+         *       "batches": null
          *     }
          */
         RecipeOnListUndo: {
@@ -13722,6 +13728,8 @@ export interface components {
             made: boolean;
             /** @description The meal's servings before, for one planned already. */
             servings: number | null;
+            /** @description The meal's batches before, for one planned already. */
+            batches?: number | null;
         };
         /**
          * @example {
@@ -13737,6 +13745,8 @@ export interface components {
             withRecipe?: string | null;
             /** @description None for the recipe's own servings. */
             servings?: number | null;
+            /** @description How many times the recipe is made, for one that doesn't say its servings: 2 is twice. Null for once. Servings win when both are given. */
+            batches?: number | null;
             meal?: components["schemas"]["Meal"] & unknown;
             /** @description It's made today, so it goes in this week's any-day meals even on the week's last day, when it would otherwise go in next week's. */
             tonight?: boolean;
@@ -14399,6 +14409,7 @@ export interface components {
          *           },
          *           "note": null,
          *           "servings": null,
+         *           "batches": null,
          *           "why": [
          *             {
          *               "kind": "theme",
@@ -14642,6 +14653,7 @@ export interface components {
          *         },
          *         "note": null,
          *         "servings": null,
+         *         "batches": null,
          *         "why": [
          *           {
          *             "kind": "theme",
@@ -14682,6 +14694,8 @@ export interface components {
             withRecipe?: string | null;
             note?: string | null;
             servings?: number | null;
+            /** @description How many times the recipe is made, for one that doesn't say its servings: 2 is twice. Null for once. Servings win when both are given. */
+            batches?: number | null;
             /** @description Why it was picked, as Fill the week said. */
             why?: components["schemas"]["Reason"][] | null;
         };
@@ -14713,6 +14727,7 @@ export interface components {
          *           },
          *           "note": null,
          *           "servings": null,
+         *           "batches": null,
          *           "why": [
          *             {
          *               "kind": "theme",
@@ -14777,6 +14792,7 @@ export interface components {
          *           },
          *           "note": null,
          *           "servings": null,
+         *           "batches": null,
          *           "why": [
          *             {
          *               "kind": "theme",
@@ -14799,6 +14815,7 @@ export interface components {
          *           "withRecipe": "0199e8b0-5a10-7a01-8b00-000000000007",
          *           "note": null,
          *           "servings": null,
+         *           "batches": null,
          *           "listedAt": null,
          *           "why": null,
          *           "cookedAt": null,
@@ -14826,6 +14843,7 @@ export interface components {
          *       "withRecipe": "0199e8b0-5a10-7a01-8b00-000000000007",
          *       "note": null,
          *       "servings": null,
+         *       "batches": null,
          *       "listedAt": null,
          *       "why": null,
          *       "cookedAt": null,
@@ -14845,6 +14863,8 @@ export interface components {
             withRecipe: string | null;
             note: string | null;
             servings: number | null;
+            /** @description How many times the recipe is made, for one that doesn't say its servings: 2 is twice. Null for once. Servings win when both are given. */
+            batches?: number | null;
             /** Format: date-time */
             listedAt: string | null;
             why?: components["schemas"]["Reason"][] | null;
@@ -14897,6 +14917,8 @@ export interface components {
             withRecipe?: string | null;
             note?: string | null;
             servings?: number | null;
+            /** @description How many times the recipe is made, for one that doesn't say its servings: 2 is twice. Null for once. Servings win when both are given. */
+            batches?: number | null;
             status?: components["schemas"]["PlanStatus"];
             /** @description Why a new recipe was picked, as Something else said. */
             why?: components["schemas"]["Reason"][] | null;
@@ -14932,6 +14954,7 @@ export interface components {
          *           "withRecipe": "0199e8b0-5a10-7a01-8b00-000000000007",
          *           "note": null,
          *           "servings": null,
+         *           "batches": null,
          *           "listedAt": null,
          *           "why": null,
          *           "cookedAt": null,
@@ -14958,6 +14981,7 @@ export interface components {
          *           "withRecipe": "0199e8b0-5a10-7a01-8b00-000000000007",
          *           "note": null,
          *           "servings": null,
+         *           "batches": null,
          *           "listedAt": null,
          *           "why": null,
          *           "cookedAt": null,

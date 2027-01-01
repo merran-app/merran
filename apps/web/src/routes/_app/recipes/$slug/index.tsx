@@ -166,7 +166,7 @@ function RecipeView({
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const refresh = useRefreshRecipes()
-  const servings = useServings(recipe, planned?.servings)
+  const servings = useServings(recipe, planned)
   const [system, setSystem] = useUnitSystem()
   const setSearch = Route.useNavigate()
 
@@ -282,12 +282,17 @@ function RecipeView({
       ? Math.round(recipe.servings * servings.factor * 100) / 100
       : null
 
+  // One that doesn't say its servings goes by how many times it's made.
+  const shownBatches =
+    servings.factor !== 1 && !recipe.servings ? servings.amount : null
+
   /** The recipe's ingredients on the list, as it's shown: servings and side. */
   function addToList() {
     void listing.add({
       recipe,
       withRecipe: paired?.id ?? null,
       servings: shownServings,
+      batches: shownBatches,
     })
   }
 
@@ -524,6 +529,7 @@ function RecipeView({
               <PlanItDialog
                 recipe={recipe}
                 servings={shownServings}
+                batches={shownBatches}
                 withRecipe={paired ?? null}
                 open={planning}
                 onOpenChange={setPlanning}

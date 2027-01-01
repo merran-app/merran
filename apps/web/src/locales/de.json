@@ -1397,6 +1397,8 @@
     "meal": "Mahlzeit",
     "servings": "Portionen",
     "servingsHint": "Lass das Feld frei, um die Portionszahl aus dem Rezept zu übernehmen ({{count}}).",
+    "batches": "Wie oft",
+    "batchesHint": "Dieses Rezept nennt keine Portionszahl: 2 ergibt die doppelte Menge. Lass das Feld für die einfache Menge frei.",
     "side": "Dazu",
     "noSide": "Nichts dazu",
     "pickSide": "Beilage auswählen",

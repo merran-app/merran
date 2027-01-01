@@ -1399,6 +1399,8 @@
     "meal": "Meal",
     "servings": "Servings",
     "servingsHint": "Leave it empty for the recipe's {{count}}.",
+    "batches": "How many times",
+    "batchesHint": "This recipe doesn't say how many it serves, so 2 makes it twice. Leave it empty for once.",
     "side": "With",
     "noSide": "Nothing else",
     "pickSide": "Pick a side",

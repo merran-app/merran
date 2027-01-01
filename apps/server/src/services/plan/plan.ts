@@ -106,6 +106,7 @@ export function describeEntry(entry: PlanEntry) {
         : null,
     note: entry.note ?? null,
     servings: toNumber(entry.servings),
+    batches: toNumber(entry.batches),
     why: entry.why ?? [],
     createdAt: entry.createdAt.toISOString(),
     variants: entry.variants ?? [],
@@ -297,6 +298,8 @@ export type NewEntry = {
   withRecipe?: string | null
   note?: string | null
   servings?: number | null
+  /** How many times the recipe, when it doesn't say its servings. */
+  batches?: number | null
   /** Why it was picked, by Fill the week. */
   why?: Reason[] | null
 }
@@ -327,6 +330,7 @@ export async function createEntry(
     withRecipe,
     note: input.note?.trim() || null,
     servings: input.servings ?? null,
+    batches: input.batches ?? null,
     status: "planned",
     why: input.why?.length ? input.why : null,
   })
@@ -375,6 +379,7 @@ export type EntryChanges = Partial<{
   withRecipe: string | null
   note: string | null
   servings: number | null
+  batches: number | null
   status: PlanStatus
   /** Why it was picked: Something else says so. */
   why: Reason[] | null
@@ -413,6 +418,8 @@ async function change(
       // Something else: a new meal to shop for and cook, its side kept.
       entry.recipe = em.getReference(Recipe, recipe.id, { wrapped: true })
       entry.note = null
+      // Twice the last recipe says nothing about this one.
+      entry.batches = null
       setStatus(entry, "planned")
       entry.why = changes.why?.length ? changes.why : null
     } else if (!recipe) {
@@ -439,6 +446,7 @@ async function change(
       : null
   }
   if (changes.servings !== undefined) entry.servings = changes.servings
+  if (changes.batches !== undefined) entry.batches = changes.batches
   if (changes.status !== undefined) {
     // Only being cooked needs the household's day, to say when.
     const day =
@@ -775,6 +783,7 @@ export async function restoreEntries(
           : null,
         note: snapshot.note,
         servings: snapshot.servings,
+        batches: snapshot.batches,
         listedAt: snapshot.listedAt ? new Date(snapshot.listedAt) : null,
         why: snapshot.why ?? null,
         cookedAt: cookedWhen(snapshot, entry, now),
@@ -852,6 +861,7 @@ export async function repeatLastWeek(
             : entry.withRecipe,
           note: entry.note,
           servings: entry.servings,
+          batches: entry.batches,
           status: "planned",
         })
       )

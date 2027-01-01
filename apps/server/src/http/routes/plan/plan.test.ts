@@ -210,6 +210,29 @@ describe("meals on the plan", () => {
       { id: meal.id, note: "Eat out", date: today },
     ])
   })
+
+  test("keep how many times they're made, until the recipe is changed", async () => {
+    const meal = await add({
+      date: today,
+      meal: "dinner",
+      recipe: "garlic-rice",
+      batches: 2,
+    })
+    const was = await (await kyle.delete(`/api/plan/entries/${meal.id}`)).json()
+    const back = await kyle.post("/api/plan/restore", { entries: [was] })
+    expect((await back.json()).entries).toMatchObject([
+      { id: meal.id, batches: 2 },
+    ])
+
+    const swapped = await kyle.patch(`/api/plan/entries/${meal.id}`, {
+      recipe: "tomato-soup",
+    })
+    expect(await swapped.json()).toMatchObject({
+      recipe: { slug: "tomato-soup" },
+      batches: null,
+    })
+    await kyle.delete(`/api/plan/entries/${meal.id}`)
+  })
 })
 
 describe("several meals at once", () => {

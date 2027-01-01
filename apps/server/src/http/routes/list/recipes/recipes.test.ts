@@ -37,12 +37,18 @@ type Entry = {
   meal: string
   status: string
   servings: number | null
+  batches: number | null
 }
 
 type Listed = {
   entry: Entry
   made: boolean
-  undo: { entry: string; made: boolean; servings: number | null }
+  undo: {
+    entry: string
+    made: boolean
+    servings: number | null
+    batches: number | null
+  }
   added: number
   merged: number
   onHand: string[]
@@ -116,6 +122,12 @@ const RECIPES = [
   {
     name: "Beef Tacos",
     ingredients: ["1 lb ground beef", "8 corn tortillas", "2 limes"],
+  },
+  {
+    // It doesn't say how many it serves, so it's made so many times.
+    name: "Flatbread",
+    servings: null,
+    ingredients: ["3 cups flour"],
   },
 ]
 
@@ -346,6 +358,47 @@ describe("adding a recipe to the list", () => {
       to: addDays(thisWeek(), 6),
     })
     expect((await fromPlan.json()).meals).toBe(1)
+  })
+
+  test("makes a recipe that doesn't say its servings as many times as asked", async () => {
+    const done = await add({ recipe: "flatbread", batches: 2 })
+
+    expect(done.entry).toMatchObject({ servings: null, batches: 2 })
+    expect(await find("flour")).toMatchObject({ quantity: 6 })
+  })
+
+  test("gives the planned meal the batches asked for, and Undo puts them back", async () => {
+    const bread = await plan({
+      date: addDays(thisWeek(), 2),
+      meal: "dinner",
+      recipe: "flatbread",
+      batches: 3,
+    })
+
+    const done = await add({ recipe: "flatbread", batches: 2 })
+
+    expect(done.entry).toMatchObject({ id: bread.id, batches: 2 })
+    expect(await find("flour")).toMatchObject({ quantity: 6 })
+
+    await undo(done)
+
+    expect(await planned()).toMatchObject([{ id: bread.id, batches: 3 }])
+    expect(await find("flour")).toBeUndefined()
+  })
+
+  test("changing a listed meal's batches changes what's to buy", async () => {
+    const done = await add({ recipe: "flatbread" })
+    expect(await find("flour")).toMatchObject({ quantity: 3 })
+
+    await kyle.patch(`/api/plan/entries/${done.entry.id}`, { batches: 2 })
+
+    expect(await find("flour")).toMatchObject({ quantity: 6 })
+  })
+
+  test("servings planned for a recipe that doesn't say its own are still once", async () => {
+    await add({ recipe: "flatbread", servings: 4 })
+
+    expect(await find("flour")).toMatchObject({ quantity: 3 })
   })
 
   test("leaves meals on the list or skipped alone", async () => {

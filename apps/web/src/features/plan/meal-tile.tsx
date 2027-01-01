@@ -1,3 +1,4 @@
+import { timesMade } from "@merran/shared"
 import {
   ArrowDown01Icon,
   ArrowMoveUpRightIcon,
@@ -42,27 +43,21 @@ import { ChangeMealDialog } from "./change-meal-dialog"
 import { reorderFor } from "./drag/insertion"
 import { MealDragHandle } from "./drag/meal-drag"
 import type { PlanView } from "./plan-view"
+import { howMuch } from "./how-much"
 import { useHouseholdClock, type PlanEntry } from "./queries"
 import { usePlanActions } from "./use-plan-actions"
 import { splitWhy, useWhyText } from "./why"
 
 /** Cooking a planned meal: its servings, and its side alongside. */
 export function cookSearch(entry: PlanEntry) {
-  const own = entry.recipe?.servings
-  const scale =
-    entry.servings != null && own
-      ? Math.round((entry.servings / own) * 1e6) / 1e6
-      : 1
+  const times = timesMade(entry, entry.recipe?.servings ?? null)
+  const scale = Math.round(times * 1e6) / 1e6
   return {
     meal: entry.id,
     ...(scale !== 1 ? { scale } : {}),
     ...(entry.withRecipe ? { with: entry.withRecipe.slug } : {}),
   }
 }
-
-/** Its servings, as planned or the recipe's own. */
-export const servingsOf = (entry: PlanEntry) =>
-  entry.servings ?? entry.recipe?.servings ?? null
 
 /** A planned meal's photo, or a pot (a recipe) or a note when it has none. */
 export function MealThumbnail({ entry }: { entry: PlanEntry }) {
@@ -113,7 +108,7 @@ export function MealTile({
   const name = entry.recipe?.name ?? entry.note ?? ""
   const skipped = entry.status === "skipped"
   const cooked = entry.status === "cooked"
-  const servings = servingsOf(entry)
+  const amount = howMuch(t, entry)
   const side = entry.withRecipe && (
     <span className="font-normal text-muted-foreground">
       {" "}
@@ -224,7 +219,7 @@ export function MealTile({
             )}
             {entry.recipe
               ? [
-                  servings != null && t("plan.servings", { count: servings }),
+                  amount,
                   entry.recipe.totalMinutes != null &&
                     formatMinutes(t, entry.recipe.totalMinutes),
                 ]

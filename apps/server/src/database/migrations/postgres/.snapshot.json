@@ -9170,6 +9170,23 @@
           "enumItems": [],
           "mappedType": "boolean"
         },
+        "batches": {
+          "name": "batches",
+          "type": "double precision",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "double"
+        },
         "cooked_at": {
           "name": "cooked_at",
           "type": "timestamptz(6)",

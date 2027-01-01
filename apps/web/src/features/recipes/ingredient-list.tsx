@@ -6,7 +6,12 @@ import {
   PlusSignIcon,
 } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
-import { displayIngredient, type UnitSystem } from "@merran/shared"
+import {
+  displayIngredient,
+  timesMade,
+  type PlannedAmount,
+  type UnitSystem,
+} from "@merran/shared"
 import * as React from "react"
 import { useTranslation } from "react-i18next"
 
@@ -36,11 +41,12 @@ export function bySection<T extends { section: string | null }>(lines: T[]) {
 
 /**
  * How many it's made for: the recipe's servings, or a multiple of it. A
- * planned meal starts at the servings it's `planned` for.
+ * planned meal starts at as much as is `planned`.
  */
-export function useServings(recipe: Recipe, planned?: number | null) {
+export function useServings(recipe: Recipe, planned?: PlannedAmount) {
   const base = recipe.servings
-  const start = (base && planned) || (base ?? 1)
+  const times = planned ? timesMade(planned, base) : 1
+  const start = Math.round((base ?? 1) * times * 100) / 100
   const [amount, setAmount] = React.useState(start)
   const countsServings = base !== null
   return {

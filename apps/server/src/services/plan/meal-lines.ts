@@ -1,6 +1,7 @@
 import {
   leftOutLines,
   pairingFactor,
+  timesMade,
   type AvoidedFood,
   type ListLine,
   type MealRecipe,
@@ -67,8 +68,8 @@ export function hasRecipe(entry: PlanEntry) {
 }
 
 /**
- * A planned meal's ingredient lines, scaled to its servings, and its side's,
- * scaled to match as on the recipe page, less what's left out for the
+ * A planned meal's ingredient lines, scaled to how much of it is planned, and
+ * its side's, scaled to match as on the recipe page, less what's left out for the
  * household's dislikes. Its recipes are loaded.
  */
 export function mealLines(
@@ -78,8 +79,10 @@ export function mealLines(
   const recipe = entry.recipe!.getEntity()
   const variant = entry.variants?.find((value) => value.recipeId === recipe.id)
   const servings = variant?.servings ?? toNumber(recipe.servings)
-  const planned = toNumber(entry.servings)
-  const factor = planned && servings ? planned / servings : 1
+  const factor = timesMade(
+    { servings: toNumber(entry.servings), batches: toNumber(entry.batches) },
+    servings ?? null
+  )
   const lines = linesOf(recipe, avoid, variant).map((line) => ({
     text: line.rawText,
     factor,

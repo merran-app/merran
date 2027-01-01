@@ -24,7 +24,7 @@ the recipe picker shows **Already planned** for recipes already added to the wee
 3. Choose **A recipe**, search, and select a recipe. For leftovers or eating out, choose **A note** instead and enter the text.
 4. Open the meal's menu and choose **Move or change**. Pick a meal slot on a day card or in **This week, any day**. Scroll down for later weeks or choose **Earlier weeks** to look back. You can also edit **Servings**, an optional **With** recipe, or **Note**. Choose **Save**.
 
-**Expected result:** the meal appears in its day and meal slot. Leaving servings empty uses the recipe's count. Meal servings determine ingredient amounts for shopping; changing the recipe page's display alone is not a change to this plan entry.
+**Expected result:** the meal appears in its day and meal slot. Leaving servings empty uses the recipe's count. A recipe with no serving count has **How many times** instead of **Servings**: 2 makes it twice, and empty is once. Meal servings determine ingredient amounts for shopping; changing the recipe page's display alone is not a change to this plan entry.
 
 From alpha.6, if you notice the wrong count after opening cook view, change **Servings** in the header and choose **Save to plan**. **Done cooking** or **Exit** also saves an unsaved planned serving change.
 
