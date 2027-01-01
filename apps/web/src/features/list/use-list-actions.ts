@@ -14,15 +14,23 @@ type Bulk = Schemas["ListBulk"]
 const UNDO_MS = 10_000
 
 /**
+ * The message about what was just checked off. Clearing a finished list
+ * takes its place, because its own Undo would put things back unbought
+ * while their food stays in the pantry.
+ */
+const CHECKED_TOAST = "list-checked"
+
+/**
  * Changes to the list, each followed by the list loading again, and the
  * pantry: checking and unchecking can put food away or take it back out,
  * and live updates don't tell the device that did it. Taking things off
  * says so with an Undo that really puts them back. When the last row of a
- * list is checked, `onListDone` hears which list: the page passes it only
- * while checking puts food away, to show where it all went.
+ * list is checked, `onListDone` hears which list, and what several rows
+ * checked together were before: the page passes it only while checking puts
+ * food away, to show where it all went and clear the list.
  */
 export function useListActions(options?: {
-  onListDone?: (list: string) => void
+  onListDone?: (list: string, before?: ListItemSnapshot[]) => void
 }) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
@@ -65,11 +73,24 @@ export function useListActions(options?: {
     run(() => unwrap(api.POST("/api/list/restore", { body: { items } })))
 
   /** Says what happened, with Undo putting things back as they were. */
-  const undoable = (message: string, before: ListItemSnapshot[]) =>
+  const undoable = (message: string, before: ListItemSnapshot[], id?: string) =>
     toast.success(message, {
+      id,
       duration: UNDO_MS,
       action: { label: t("list.undo"), onClick: () => void restore(before) },
     })
+
+  /**
+   * Puts cleared rows back checked first, with what they put away, so that
+   * unchecking them next takes their food back out of the pantry.
+   */
+  async function undoCleared(
+    cleared: ListItemSnapshot[],
+    before: ListItemSnapshot[]
+  ) {
+    const back = await restore(cleared)
+    if (back && before.length > 0) await restore(before)
+  }
 
   /** Shows a change straight away, before the server has it. */
   function showChange(id: string, change: Partial<ListItem>) {
@@ -135,7 +156,12 @@ export function useListActions(options?: {
       )
       if (!done) return false
       if (action.action === "every-week") toast.success(said(done.changed))
-      else undoable(said(done.changed), done.before)
+      else
+        undoable(
+          said(done.changed),
+          done.before,
+          action.action === "check" ? CHECKED_TOAST : undefined
+        )
       if (action.action === "remove") celebrateEmpty(done.before)
       if (action.action === "check") {
         const items = queryClient.getQueryData(listQuery.queryKey)?.items
@@ -154,7 +180,7 @@ export function useListActions(options?: {
             : []
         )
         if (finished.size > 0) celebrate()
-        for (const list of finished) options?.onListDone?.(list)
+        for (const list of finished) options?.onListDone?.(list, done.before)
       }
       return true
     },
@@ -228,6 +254,28 @@ export function useListActions(options?: {
         )
       )
       await queryClient.invalidateQueries({ queryKey: ["list", "foods"] })
+    },
+
+    /**
+     * The shopping's done: what was bought comes off the list by itself.
+     * Undo puts it back as it was: checked off, or, when `before` says what
+     * was checked off together to finish the list, as it was before that.
+     */
+    async clearBought(list: string, before: ListItemSnapshot[] = []) {
+      const done = await run(() =>
+        unwrap(
+          api.POST("/api/list/clear", { body: { which: "checked", list } })
+        )
+      )
+      if (!done || done.before.length === 0) return
+      toast.success(t("list.cleared", { count: done.before.length }), {
+        id: CHECKED_TOAST,
+        duration: UNDO_MS,
+        action: {
+          label: t("list.undo"),
+          onClick: () => void undoCleared(done.before, before),
+        },
+      })
     },
 
     async clear(which: "checked" | "all") {

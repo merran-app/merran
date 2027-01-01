@@ -15,6 +15,7 @@ const QUICK_KINDS = [
   "telemetry.send",
   "updates.check",
   "jobs.cleanUp",
+  "list.clearBought",
   WEBHOOK_DELIVERY_JOB,
   WEBHOOK_GATHER_JOB,
   HEADS_UP_JOB,

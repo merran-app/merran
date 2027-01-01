@@ -17,6 +17,7 @@ import { readSitesJob } from "../recipes/discover/sites/read-job.ts"
 import { checkPricesJob } from "../stores/prices.ts"
 import { readReceiptJob } from "../pantry/receipts/receipts.ts"
 import { importJob } from "../transfer/import.ts"
+import { clearBoughtJob } from "../list/clear-bought.ts"
 import { rekeyFoodsJob } from "../list/rekey.ts"
 import { webhookDeliveryJob } from "../webhooks/deliver.ts"
 import { gatherJob } from "../webhooks/gathering/gather-job.ts"
@@ -56,6 +57,7 @@ export const JOB_HANDLERS: readonly JobHandler[] = [
   checkPricesJob,
   readReceiptJob,
   rekeyFoodsJob,
+  clearBoughtJob,
   checkUpdatesJob,
   webhookDeliveryJob,
   gatherJob,
@@ -77,4 +79,6 @@ export const JOB_SCHEDULES: readonly JobSchedule[] = [
   { kind: readSitesJob.kind, cron: "*/30 * * * *" },
   // Each household's prices are checked each morning; this finds them.
   { kind: checkPricesJob.kind, cron: "7,37 * * * *" },
+  // What each household bought before today comes off its lists overnight.
+  { kind: clearBoughtJob.kind, cron: "11,41 * * * *" },
 ]

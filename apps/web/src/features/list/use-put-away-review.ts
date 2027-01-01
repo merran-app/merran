@@ -58,16 +58,10 @@ export function usePutAwayReview() {
     })
   }
 
-  /** The list is done: load where it went, and show it. */
-  async function onListDone(list: string) {
-    show(await take(list))
-  }
-
   return {
     review,
     take,
     show,
-    onListDone: (list: string) => void onListDone(list),
     close: () => setReview(null),
   }
 }

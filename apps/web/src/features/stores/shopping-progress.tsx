@@ -9,6 +9,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import type { ListItemSnapshot } from "@/features/list/queries"
 import { useListActions } from "@/features/list/use-list-actions"
 import { ShoppingReview } from "./shopping-review"
 import type { SendPlan } from "./queries"
@@ -111,7 +112,7 @@ export function ShoppingProgress({
   review: { store: string; items: string[] } | null
   onReview: (review: { store: string; items: string[] } | null) => void
   /** Only while checking puts food away, to show where it all went. */
-  onListDone?: (list: string) => void
+  onListDone?: (list: string, before?: ListItemSnapshot[]) => void
 }) {
   const { t } = useTranslation()
   const actions = useListActions({ onListDone })

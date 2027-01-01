@@ -1702,7 +1702,7 @@ export interface paths {
         put?: never;
         /**
          * Clear the list
-         * @description Takes off what's checked, or everything. The answer says what was there, for Undo with /list/restore. With the household's put-away setting on, what checking put in the pantry stays there, and checked rows that never went in are put away first. With an API key, it needs the `list: write` permission.
+         * @description Takes off what's checked, or everything, on one list or all of them. The answer says what was there, for Undo with /list/restore. With the household's put-away setting on, what checking put in the pantry stays there, and checked rows that never went in are put away first. With an API key, it needs the `list: write` permission.
          */
         post: operations["clearList"];
         delete?: never;
@@ -12505,6 +12505,8 @@ export interface components {
              * @enum {string}
              */
             which: "checked" | "all";
+            /** @description Only this list, by id. All of them when left out. */
+            list?: string;
         };
         /**
          * @example {
@@ -14270,7 +14272,7 @@ export interface components {
             listItem: {
                 id: string;
                 name: string;
-                /** @description True when the item was checked off and already put away: the purchase is in the pantry, so the line starts unticked, and adding it anyway leaves the item on the list. */
+                /** @description True when the item was checked off and already put away: the purchase is in the pantry, so the line starts unticked, and adding it anyway leaves the list alone. The item may have come off the list since; then `id` is the purchase's. */
                 putAway: boolean;
             } | null;
         };
@@ -24264,6 +24266,15 @@ export interface operations {
             };
             /** @description Not allowed. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description There's no such list. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

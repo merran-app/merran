@@ -1,3 +1,4 @@
+import { addDays, clockIn } from "@merran/shared"
 import sharp from "sharp"
 import { afterAll, beforeAll, describe, expect, test } from "vitest"
 import type { App } from "../../../../app.ts"
@@ -341,6 +342,59 @@ describe("adding a receipt", () => {
       quantity: 2,
       unit: "gallon",
     })
+  })
+
+  test("a line for something put away and cleared off the list since says so", async () => {
+    const today = clockIn("UTC").today
+    read = { ...WALMART, date: today }
+    try {
+      const made = await kyle.post("/api/list/items", {
+        text: "chicken thighs",
+      })
+      const row = (await made.json()) as { id: string }
+      await kyle.patch(`/api/list/items/${row.id}`, { checked: true })
+      await kyle.post("/api/list/clear", { which: "checked" })
+
+      const receipt = await scanned()
+      expect(receipt.lines[1]!.listItem).toMatchObject({
+        name: "chicken thighs",
+        putAway: true,
+      })
+      await kyle.delete(`/api/pantry/receipts/${receipt.id}`)
+
+      // A receipt from another week is other shopping.
+      read = { ...WALMART, date: addDays(today, -7) }
+      const older = await scanned()
+      expect(older.lines[1]!.listItem).toBeNull()
+      await kyle.delete(`/api/pantry/receipts/${older.id}`)
+    } finally {
+      read = WALMART
+    }
+  })
+
+  test("something put away and still on the list counts once", async () => {
+    const today = clockIn("UTC").today
+    const plantains = {
+      text: "PLANTAINS",
+      name: "plantains",
+      amount: "1 lb",
+      price: 1,
+      kind: "food",
+    }
+    read = { ...WALMART, date: today, items: [plantains, plantains] }
+    try {
+      const made = await kyle.post("/api/list/items", { text: "plantains" })
+      const row = (await made.json()) as { id: string }
+      await kyle.patch(`/api/list/items/${row.id}`, { checked: true })
+      const receipt = await scanned()
+      expect(receipt.lines.map((line) => line.listItem?.id ?? null)).toEqual([
+        row.id,
+        null,
+      ])
+      await kyle.delete(`/api/pantry/receipts/${receipt.id}`)
+    } finally {
+      read = WALMART
+    }
   })
 
   test("needs something picked", async () => {

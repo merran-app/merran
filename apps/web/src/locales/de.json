@@ -425,7 +425,7 @@
       "pantry": {
         "title": "Vorrat",
         "putAway": "Lebensmittel beim Abhaken in den Vorrat übernehmen",
-        "putAwayHint": "Wenn du etwas auf der Einkaufsliste abhakst, landet es im Vorrat. Nimmst du den Haken wieder weg, verschwindet es aus dem Vorrat. Schalte die Funktion aus, wenn du deine Einkäufe selbst in den Vorrat eintragen möchtest.",
+        "putAwayAndClearHint": "Wenn du etwas auf der Einkaufsliste abhakst, landet es im Vorrat. Nimmst du den Haken wieder weg, verschwindet es aus dem Vorrat. Gekauftes verschwindet von der Liste, wenn der Einkauf erledigt ist, spätestens über Nacht. Schalte die Funktion aus, wenn du deine Einkäufe selbst in den Vorrat eintragen möchtest.",
         "saved": "Gespeichert."
       },
       "calendar": {

@@ -134,7 +134,8 @@ function RanOutStep({
   const { t } = useTranslation()
   const ranOut = useRanOut()
   const [picked, setPicked] = React.useState<string[]>([])
-  const [toList, setToList] = React.useState(true)
+  // Off to start: running out of something doesn't mean buying it again.
+  const [toList, setToList] = React.useState(false)
   const [saving, setSaving] = React.useState(false)
   const switchId = React.useId()
 
