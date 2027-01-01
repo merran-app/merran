@@ -864,3 +864,36 @@ describe("looking over what went in", () => {
     await clearAll()
   })
 })
+
+describe("clearing what's bought on one list", () => {
+  test("leaves the other lists, and what isn't bought, alone", async () => {
+    const costco = await secondList()
+    const milk = await typed("milk")
+    await check(milk, true)
+    const rows = []
+    for (const text of ["paper towels", "rice"]) {
+      const res = await kyle.post("/api/list/items", { text, list: costco })
+      rows.push((await res.json()) as ListItem)
+    }
+    await check(rows[0]!, true)
+
+    const res = await kyle.post("/api/list/clear", {
+      which: "checked",
+      list: costco,
+    })
+    expect(res.status, await res.clone().text()).toBe(200)
+    const { before } = await res.json()
+    expect(before.map((item: ListItem) => item.name)).toEqual(["paper towels"])
+    expect((await listItems()).map((item) => item.name).sort()).toEqual([
+      "milk",
+      "rice",
+    ])
+    const missing = await kyle.post("/api/list/clear", {
+      which: "checked",
+      list: "nope",
+    })
+    expect(missing.status).toBe(404)
+    await clearAll()
+    await oneList()
+  })
+})

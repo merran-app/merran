@@ -79,7 +79,7 @@ The optional server voice module can read using a configured Kokoro service or O
 2. In **How did it go?**, add a rating and **A note for next time**, then choose **Save**, or choose **Skip** to leave without a note.
 3. Find saved notes under **Cooking notes** on the recipe. Use **Add a note** there to record something later.
 
-Finishing asks **Ran out of anything?** before **How did it go?**. The recipe's foods, its side's too, show as chips, with always-on-hand staples like salt among them. Tap each one that ran out. With **Put them on the list** on, as it starts, they go on the shopping list as plain lines, unless they're on it already (kosher salt on the list counts for salt), which is also how a staple gets on the list. Choose **Next** to save, or **Nothing ran out** to go straight to **How did it go?**.
+Finishing asks **Ran out of anything?** before **How did it go?**. The recipe's foods, its side's too, show as chips, with always-on-hand staples like salt among them. Tap each one that ran out. To buy them again, turn on **Put them on the list**, which is off to start: they go on the shopping list as plain lines, unless they're on it already (kosher salt on the list counts for salt). That's also how a staple gets on the list. Choose **Next** to save, or **Nothing ran out** to go straight to **How did it go?**.
 
 What ran out is used up in the pantry: all of it, apart from anything in the freezer, unless cooking took that food from the freezer. Running out of chicken mid-cook doesn't mean the frozen pack is gone. The message that follows has **Undo**, which puts the pantry back and takes those lines off the list. Marking the meal not cooked later puts back what cooking took, but not what ran out.
 

@@ -105,6 +105,16 @@ A household admin can turn this off under **Settings → Shopping and stores →
 
 :::
 
+### The list clears itself
+
+With **Put food away when it's checked off** on, what you've bought leaves the list without any help:
+
+- When you check off the last item on a list, or **Mark … sent items bought** does, everything bought on it is cleared. The message has **Undo**.
+- In shopping mode, bought items stay under **Bought** until you choose **Finish trip**, which clears them from that list.
+- Anything else you checked off is cleared overnight, after 4 in the morning in your household's time zone.
+
+Items you haven't bought stay on the list. To clear bought items sooner, choose **More → Clear checked**. With the setting off, checked items stay until you choose **Put away** or clear them yourself.
+
 :::note[Available in alpha.8: Where did it all go?]
 When the shopping's done, **Where did it all go?** opens over the list: when you check the last unchecked item (or **Mark … sent items bought** does), when you choose **Finish trip** in shopping mode, and when you choose **Clear checked**. It shows once for each batch of items.
 
@@ -138,7 +148,7 @@ The shopping header scrolls with the list so it does not cover items. Scroll bac
 :::
 
 :::note[Available in alpha.8: shopping mode with put-away on check]
-When the household puts food away as it's checked off, shopping mode hides **Put purchases away and finish**, because everything checked is in the pantry already. **Finish trip** returns to the normal list and opens **Where did it all go?**.
+When the household puts food away as it's checked off, shopping mode hides **Put purchases away and finish**, because everything checked is in the pantry already. **Finish trip** clears what you bought from the list, returns to the normal list and opens **Where did it all go?**.
 :::
 
 ### Replace an unavailable ingredient
@@ -203,7 +213,7 @@ When shopping with multiple connected stores, **Order from** on List or Send cho
 
 With AI receipt reading available, choose **Pantry → Scan a receipt**, then take a photo, choose files, or paste receipt text. Choose **Read it**, review names and amounts, select the food to keep, and choose **Add … to the pantry**. Review the items that will come off the list before confirming. Most receipts are read within a few seconds. If it takes longer than about ten seconds, the page says **Still reading the receipt. It carries on if you leave, and you'll hear when it's done.** and keeps your files, so **Add it as a recipe** still works if it turns out to be a recipe. If you leave, the receipt waits on the Pantry page as **Reading…**; when it's read, Merran tells you, **Your receipt from {store} is ready to look over.** (or **Your receipt is ready to look over.** when it doesn't know the store), with **View**, and it waits as **A receipt to look over** with **Look it over**. If you stay on the page until it's read, there's no notice. A receipt that was a recipe, or had no receipt in it, says **That looks like a recipe, not a receipt.** or **Merran couldn't find a receipt in that. Try a clearer photo, or paste its text.**, with **Discard**; one that couldn't be read says so and why, with **Discard**, and Merran tells you: **Couldn't read your receipt.** A receipt stopped from the server's Jobs card while it was being read is marked as not read: scan it again. Receipts shared from a phone, and photos sent to the assistant, are still read while you wait. Receipt reading can make mistakes and may incur provider charges; it is an alternative to manual put-away, so avoid recording the same purchase twice.
 
-From alpha.8, with checking off putting food away, a receipt line that matches a list row already put away shows **Already put away from the list** and starts unticked, so the purchase isn't counted twice. Tick it to add it again, if you really bought two.
+From alpha.8, with checking off putting food away, a receipt line that matches something already put away from the list, even if the list has cleared since, shows **Already put away from the list** and starts unticked, so the purchase isn't counted twice. Tick it to add it again, if you really bought two.
 
 ## Troubleshooting
 

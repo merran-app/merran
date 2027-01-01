@@ -371,6 +371,9 @@ export const ClearListSchema = z
     which: z.enum(["checked", "all"]).openapi({
       description: "What's checked off, or everything.",
     }),
+    list: z.string().optional().openapi({
+      description: "Only this list, by id. All of them when left out.",
+    }),
   })
   .openapi("ClearList", { example: { which: "checked" } })
 

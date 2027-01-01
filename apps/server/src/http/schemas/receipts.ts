@@ -32,7 +32,7 @@ const ReceiptLineSchema = z
         name: z.string(),
         putAway: z.boolean().openapi({
           description:
-            "True when the item was checked off and already put away: the purchase is in the pantry, so the line starts unticked, and adding it anyway leaves the item on the list.",
+            "True when the item was checked off and already put away: the purchase is in the pantry, so the line starts unticked, and adding it anyway leaves the list alone. The item may have come off the list since; then `id` is the purchase's.",
         }),
       })
       .nullable()

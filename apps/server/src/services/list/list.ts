@@ -54,8 +54,9 @@ import { relistRestored, unlistRemoved } from "./meals.ts"
 
 // The shopping lists: what to buy, by aisle, on the list for the store
 // it's bought at. Things go on from the plan (added up), typed in, or
-// every week. Checking something off keeps it until the list is cleared,
-// and puts it in the pantry when the household says to.
+// every week. Checking something off keeps it until the list is cleared
+// (when the shopping is done, or overnight: clear-bought.ts), and puts it
+// in the pantry when the household says to.
 
 export type ItemSource = (typeof ITEM_SOURCES)[number]
 
@@ -363,22 +364,22 @@ export async function updateItem(
  * Nothing checked comes off the list without going in the pantry, when the
  * household says to: rows checked off before the setting was on, or before
  * put-away kept records, go in now, before what they were is taken for
- * Undo, so Undo brings them back with what they put away. `only` limits
- * it to the rows being taken off. Says how many went in the pantry, for the
- * caller to tell webhooks after it tells them what came off the list.
+ * Undo, so Undo brings them back with what they put away. `items` is the
+ * rows being taken off. Says how many went in the pantry, for the caller to
+ * tell webhooks after it tells them what came off the list.
  */
 async function putAwayBeforeTakingOff(
   tx: EntityManager,
   householdId: string,
-  only?: readonly ShoppingItem[]
+  items: readonly ShoppingItem[]
 ): Promise<number> {
-  if (only && !only.some((item) => item.checked && !item.putAway)) return 0
+  if (!items.some((item) => item.checked && !item.putAway)) return 0
   const household = await tx.findOneOrFail(Household, { id: householdId })
   if (!putsAwayWhenChecked(household.settings)) return 0
   return putAwayAlreadyChecked(
     tx,
     householdId,
-    only?.map((item) => item.id)
+    items.map((item) => item.id)
   )
 }
 
@@ -549,29 +550,45 @@ async function makeEveryWeek(
   }
 }
 
-/** Takes checked items off the list, or everything. Says what they were, for Undo. */
+/**
+ * Takes checked items off one list or all of them, or everything. Says what
+ * they were, for Undo.
+ */
 export async function clearList(
   em: EntityManager,
   householdId: string,
-  which: "checked" | "all"
+  which: "checked" | "all",
+  { list }: { list?: string | null } = {}
 ) {
   return inHouseholdTransaction(em, householdId, async (tx) => {
-    // Clearing either way takes off everything that's checked.
-    const stored = await putAwayBeforeTakingOff(tx, householdId)
-    const items = await tx.find(
-      ShoppingItem,
-      which === "checked" ? { checked: true } : {}
-    )
-    const before = items.map(itemSnapshot)
-    for (const item of items) tx.remove(item)
-    await tx.flush()
-    await unlistRemoved(tx, items)
-    // Every list it cleared, told once with the total, then the pantry, as
-    // checking off tells them.
-    await recordListChange(tx, householdId, items, { removed: items.length })
-    await recordPantryChange(tx, householdId, { added: stored })
-    return { before }
+    const from = list ? await findList(tx, list) : null
+    const items = await tx.find(ShoppingItem, {
+      ...(which === "checked" ? { checked: true } : {}),
+      ...(from ? { list: from.id } : {}),
+    })
+    return { before: await clearItems(tx, householdId, items) }
   })
+}
+
+/**
+ * Takes these items off the list, putting away first any that are checked
+ * and never went in. Says what they were, for Undo.
+ */
+export async function clearItems(
+  tx: EntityManager,
+  householdId: string,
+  items: readonly ShoppingItem[]
+) {
+  const stored = await putAwayBeforeTakingOff(tx, householdId, items)
+  const before = items.map(itemSnapshot)
+  for (const item of items) tx.remove(item)
+  await tx.flush()
+  await unlistRemoved(tx, items)
+  // Every list it cleared, told once with the total, then the pantry, as
+  // checking off tells them.
+  await recordListChange(tx, householdId, items, { removed: items.length })
+  await recordPantryChange(tx, householdId, { added: stored })
+  return before
 }
 
 /**

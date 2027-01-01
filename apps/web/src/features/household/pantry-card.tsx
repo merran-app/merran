@@ -62,7 +62,7 @@ export function PantryCard() {
       <CardHeader>
         <CardTitle>{t("settings.household.pantry.title")}</CardTitle>
         <CardDescription>
-          {t("settings.household.pantry.putAwayHint")}
+          {t("settings.household.pantry.putAwayAndClearHint")}
         </CardDescription>
       </CardHeader>
       <CardContent>

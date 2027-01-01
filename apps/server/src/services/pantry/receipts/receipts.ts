@@ -1,4 +1,10 @@
-import { covers, foodKey, readAmount, type ModelAbility } from "@merran/shared"
+import {
+  addDays,
+  covers,
+  foodKey,
+  readAmount,
+  type ModelAbility,
+} from "@merran/shared"
 import type { EntityManager } from "@mikro-orm/sql"
 import { generateText, Output, type UserContent } from "ai"
 import sharp from "sharp"
@@ -262,12 +268,39 @@ export function describeReceipt(receipt: Receipt) {
 export type ReceiptView = ReturnType<typeof describeReceipt>
 
 /**
+ * How long after the day on a receipt its shopping may be checked off: an
+ * order can arrive, or be unpacked, a day or two later.
+ */
+const CHECKED_WITHIN_DAYS = 2
+
+/**
+ * What was bought around a receipt's day and has come off the list since.
+ * The list clears itself when the shopping's done, so a receipt scanned
+ * after that finds what it bought here. A receipt with no day is taken as
+ * today's or yesterday's.
+ */
+async function boughtAround(
+  em: EntityManager,
+  date: string | null,
+  today: string
+) {
+  const from = date ?? addDays(today, -1)
+  const to = date ? addDays(date, CHECKED_WITHIN_DAYS) : today
+  return em.find(
+    Purchase,
+    { boughtOn: { $gte: from, $lte: to } },
+    { fields: ["id", "name"], orderBy: { createdAt: "asc" } }
+  )
+}
+
+/**
  * The shopping list items lines were bought for: the same food, not yet
- * checked off, each matched once.
+ * checked off, each matched once; else what's been put away already.
  */
 async function matchList(
   em: EntityManager,
-  lines: readonly Omit<ReceiptLine, "listItem">[]
+  lines: readonly Omit<ReceiptLine, "listItem">[],
+  when: { date: string | null; today: string }
 ): Promise<ReceiptLine[]> {
   const keyOf = await householdKeys(em)
   const waiting = await em.find(
@@ -277,11 +310,18 @@ async function matchList(
   )
   // Checked rows that already put their food away: a line for one of these
   // is the same purchase, so it's shown as done rather than added twice.
-  const putAway = await em.find(
+  const checked = await em.find(
     ShoppingItem,
     { checked: true, putAway: { $ne: null } },
-    { fields: ["id", "name"], orderBy: { createdAt: "asc" } }
+    { fields: ["id", "name", "putAway"], orderBy: { createdAt: "asc" } }
   )
+  // The same for what has come off the list since. A row still on it has a
+  // purchase of its own, which mustn't count a second time.
+  const stillListed = new Set(checked.map((item) => item.putAway?.purchase))
+  const cleared = (await boughtAround(em, when.date, when.today)).filter(
+    (purchase) => !stillListed.has(purchase.id)
+  )
+  const putAway = [...checked, ...cleared]
   const claimed = new Set<string>()
   return lines.map((line) => {
     const key = keyOf(line.name)
@@ -376,6 +416,13 @@ export async function readLines(
     }
   }
 
+  const today = await householdToday(em, options.householdId)
+  const date =
+    output.date &&
+    /^\d{4}-\d{2}-\d{2}$/.test(output.date) &&
+    output.date <= today
+      ? output.date
+      : null
   const lines = await matchList(
     em,
     items.slice(0, 300).map((item) => ({
@@ -386,15 +433,9 @@ export async function readLines(
       price:
         item.price !== null && Number.isFinite(item.price) ? item.price : null,
       kind: item.kind,
-    }))
+    })),
+    { date, today }
   )
-  const today = await householdToday(em, options.householdId)
-  const date =
-    output.date &&
-    /^\d{4}-\d{2}-\d{2}$/.test(output.date) &&
-    output.date <= today
-      ? output.date
-      : null
   return {
     what: "receipt",
     read: {

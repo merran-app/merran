@@ -88,7 +88,12 @@ import {
 } from "./list-dialogs"
 import { ListsDialog } from "./lists-dialog"
 import { PutAwayReview } from "./put-away-review"
-import { listQuery, type List, type ListItem } from "./queries"
+import {
+  listQuery,
+  type List,
+  type ListItem,
+  type ListItemSnapshot,
+} from "./queries"
 import { useListActions } from "./use-list-actions"
 import { usePutAwayReview } from "./use-put-away-review"
 import { UsualBuys } from "./usual-buys"
@@ -120,9 +125,10 @@ export function ListPage() {
   // put the checked rows away have nothing left to do. Until the household
   // loads they show, as they always have.
   const putAwayWhenChecked = household?.putAwayWhenChecked === true
-  // Finishing a list shows where it all went, only while checking puts food
-  // away: with it off, nothing here runs.
-  const onListDone = putAwayWhenChecked ? putAwayReview.onListDone : undefined
+  const clearing = useListActions()
+  // Finishing a list shows where it all went and clears it, only while
+  // checking puts food away: with it off, what's bought waits for Put away.
+  const onListDone = putAwayWhenChecked ? finishList : undefined
   const actions = useListActions({ onListDone })
   const admin = isAdminRole(useActiveHousehold()?.role)
   const others = usePeopleHere()
@@ -286,6 +292,21 @@ export function ListPage() {
     if (await actions.bulk(picked, action, said)) selection.done()
   }
 
+  /** Shows where a list's shopping went. */
+  async function reviewList(list: string) {
+    putAwayReview.show(await putAwayReview.take(list))
+  }
+
+  /**
+   * A list's shopping is done, so what was bought comes off it. Where it
+   * went is read first, because clearing takes the rows it's found by.
+   */
+  async function finishList(list: string, before?: ListItemSnapshot[]) {
+    const review = await putAwayReview.take(list)
+    await clearing.clearBought(list, before)
+    putAwayReview.show(review)
+  }
+
   /** Clears what's checked, or everything, on the list showing. */
   async function clearNow(which: "checked" | "all") {
     if (!split) return void (await actions.clear(which))
@@ -322,7 +343,10 @@ export function ListPage() {
             )
           }
           onEdit={setEditing}
-          onListDone={onListDone}
+          onListDone={
+            putAwayWhenChecked ? (list) => void reviewList(list) : undefined
+          }
+          onFinish={onListDone}
         />
         <EditItemDialog
           item={editing}

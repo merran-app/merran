@@ -28,14 +28,20 @@ export function ShoppingMode({
   assigned,
   onEdit,
   onListDone,
+  onFinish,
 }: {
   data: ShoppingList
   controls: TripControls
   stores: YourStore[]
   assigned: Map<string, string | undefined>
   onEdit: (item: ListItem) => void
-  /** A list's last row was checked, or the trip ended on it. */
+  /**
+   * A list's last row was checked. What's bought stays in view until the
+   * trip ends, so a slip can still be unchecked.
+   */
   onListDone?: (list: string) => void
+  /** The trip ended on this list. */
+  onFinish?: (list: string) => void
 }) {
   const { t, i18n } = useTranslation()
   const trip = controls.trip!
@@ -96,9 +102,9 @@ export function ShoppingMode({
     { value: "", label: t("shopping.allStores") },
     ...stores.map((store) => ({ value: store.key, label: store.name })),
   ]
-  /** Ends the trip, showing where the shopping went first when it's on. */
+  /** Ends the trip, clearing what was bought when it's put away already. */
   function finishTrip() {
-    onListDone?.(trip.listId)
+    onFinish?.(trip.listId)
     controls.finish()
   }
   function setAside(item: ListItem) {

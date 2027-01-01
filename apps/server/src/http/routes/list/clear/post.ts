@@ -4,7 +4,11 @@ import { clearList } from "../../../../services/list/list.ts"
 import { inHousehold, openToKeys } from "../../../middleware/auth.ts"
 import type { Router } from "../../../router.ts"
 import { ClearListSchema, ListBeforeSchema } from "../../../schemas/list.ts"
-import { jsonResponse, SIGNED_IN_ERRORS } from "../../../schemas/responses.ts"
+import {
+  errorResponse,
+  jsonResponse,
+  SIGNED_IN_ERRORS,
+} from "../../../schemas/responses.ts"
 
 const route = createRoute({
   method: "post",
@@ -13,7 +17,7 @@ const route = createRoute({
   tags: ["List"],
   summary: "Clear the list",
   description:
-    "Takes off what's checked, or everything. The answer says what was there, for Undo with /list/restore. With the household's put-away setting on, what checking put in the pantry stays there, and checked rows that never went in are put away first.",
+    "Takes off what's checked, or everything, on one list or all of them. The answer says what was there, for Undo with /list/restore. With the household's put-away setting on, what checking put in the pantry stays there, and checked rows that never went in are put away first.",
   ...openToKeys("list", "write"),
   request: {
     body: {
@@ -23,6 +27,7 @@ const route = createRoute({
   },
   responses: {
     200: jsonResponse(ListBeforeSchema, "Cleared."),
+    404: errorResponse("There's no such list."),
     ...SIGNED_IN_ERRORS,
   },
 })
@@ -30,7 +35,7 @@ const route = createRoute({
 export default (router: Router, _deps: AppDeps) => {
   router.openapi(route, async (c) => {
     const { em, householdId } = inHousehold(c)
-    const { which } = c.req.valid("json")
-    return c.json(await clearList(em, householdId, which), 200)
+    const { which, list } = c.req.valid("json")
+    return c.json(await clearList(em, householdId, which, { list }), 200)
   })
 }

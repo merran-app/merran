@@ -426,7 +426,7 @@
       "pantry": {
         "title": "Pantry",
         "putAway": "Put food away when it's checked off",
-        "putAwayHint": "Checking something off on the list puts it in the pantry, and unchecking takes it back out. Turn it off to put the shopping away yourself.",
+        "putAwayAndClearHint": "Checking something off on the list puts it in the pantry, and unchecking takes it back out. Bought things leave the list when the shopping's done, or overnight. Turn it off to put the shopping away yourself.",
         "saved": "Saved."
       },
       "calendar": {

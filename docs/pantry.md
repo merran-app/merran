@@ -66,6 +66,18 @@ What those rows put in is grouped by **Fridge**, **Freezer** and **Cupboard**, e
 
 The buttons are **Looks right** and **Open the pantry**.
 
+### The list clears itself
+
+Built January 1, 2027. With the setting on, bought rows had nothing left to wait for, but stayed on the list until someone found **Clear checked** in the menu. Now they come off:
+
+- when the last unchecked item on a list is checked off, on **List** or with **Mark … sent items bought**
+- on **Finish trip** in shopping mode, for the trip's list. Checking the last item there leaves the bought rows in view until then, so a slip can be unchecked
+- overnight, for anything still checked: every half hour, a job ([clear-bought.ts](../apps/server/src/services/list/clear-bought.ts)) takes off what was checked before today, from 4 in the morning on the household's clock
+
+Only bought rows go. What's still needed stays, whatever happened to its meal. The message has **Undo**. With the setting off, checked rows wait for **Put away**, as before, and nothing clears by itself.
+
+A receipt scanned after the list cleared is matched against what was bought from the day on it until two days later (yesterday and today when it has none), so its lines still show as already put away.
+
 ## 2. It learns where things go
 
 Moving all of something to another place, in the drawer or anywhere in the pantry (one item or a selection), remembers that place for the food. It's a new `storedIn` on `FoodPlacement`, next to the aisle and list it already remembers, and like aisles it learns from one move. Moving it back teaches that instead.
@@ -78,7 +90,7 @@ Put away, typed adds and receipts use the remembered place before guessing. A re
 
 When cooking is done, the drawer has two steps.
 
-**First, Ran out of anything?** The recipe's foods (its side dish too) show as chips, one per food, in the recipe's order, with always-on-hand staples like oil and salt among them. Water is left out. Under the chips, **Put them on the list** is a switch, on to start. The buttons are **Next** and **Nothing ran out**.
+**First, Ran out of anything?** The recipe's foods (its side dish too) show as chips, one per food, in the recipe's order, with always-on-hand staples like oil and salt among them. Water is left out. Under the chips, **Put them on the list** is a switch, off to start (on until January 1, 2027). The buttons are **Next** and **Nothing ran out**.
 
 **Next** saves straight away, so skipping the second step loses nothing. Each ticked food:
 
@@ -202,3 +214,11 @@ Decided after reviewing parts 3 to 5, November 7, 2026:
 | Servings from the cook view, off the plan | Always sent, even at the recipe's own | Today's meal of it may be planned for other servings, and would keep those |
 | **Made it** on two phones at once | The second waits for the first and finds its meal cooked | The pantry would otherwise be taken from twice |
 | **Ran out** for a meal that isn't cooked | Refused | Running out is something cooking finds out; a planned meal took nothing and may not be made |
+
+Decided January 1, 2027:
+
+| Decision | Choice | Why |
+|---|---|---|
+| **Put them on the list** after cooking | Off to start | Asked for by the user: running out of something doesn't mean buying it again |
+| When the list clears | When the shopping's done, and overnight for the rest. Unbought items stay | The user asked for a list that resets without help. A weekly reset, or dropping unbought food for past meals, could take off something still needed |
+| Clearing with put-away off | Never by itself | Checked rows are still waiting for **Put away**, and clearing them would lose what was bought |

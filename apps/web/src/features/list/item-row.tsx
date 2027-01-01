@@ -39,7 +39,7 @@ import {
 import { formatDate } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
-import type { ListItem } from "./queries"
+import type { ListItem, ListItemSnapshot } from "./queries"
 import { ItemInfo } from "./item-info"
 import { useListActions } from "./use-list-actions"
 
@@ -88,7 +88,7 @@ export function ItemRow({
   shopping?: ReactNode
   trip?: boolean
   /** Checking this row was the last one on its list. */
-  onListDone?: (list: string) => void
+  onListDone?: (list: string, before?: ListItemSnapshot[]) => void
 }) {
   const { t, i18n } = useTranslation()
   const actions = useListActions({ onListDone })
