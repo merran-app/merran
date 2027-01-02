@@ -6,7 +6,7 @@ import {
 import { HugeiconsIcon } from "@hugeicons/react"
 import {
   findFood,
-  foodKey,
+  namedFood,
   foodName,
   foodsToChoose,
   guessAisle,
@@ -87,7 +87,7 @@ export function ProductMappingsPage() {
             products: [],
           }))
       : []
-  const customKey = foodKey(search)
+  const customKey = namedFood(search).key
   const custom =
     term.length > 0 &&
     customKey &&

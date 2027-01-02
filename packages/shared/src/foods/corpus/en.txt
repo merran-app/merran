@@ -439,3 +439,27 @@ Tajín or chili powder, to sprinkle => tajin
 2 tsp aonori => ?aonori
 1 tbsp ponzu => ?ponzu
 1 cup kinako => ?kinako
+
+# Foods that only share a word with another: each its own.
+1 cup uncooked wild rice => wild rice
+1 cup wild rice blend, rinsed => wild rice
+1 cup wild blend rice => wild rice
+6 ounces wild and whole grain rice => wild rice
+6 cups Rice Krispies => rice cereal
+6 cups crispy rice cereal => rice cereal
+1 box rice crispy treats => ?rice crispy treat
+1 cup forbidden rice => black rice
+12 rice paper wrappers => rice paper
+1 (8 oz) can water chestnuts, drained => water chestnut
+1 cup coconut water => coconut water
+4 cups riced cauliflower => cauliflower rice
+2 blueberry muffins => ?blueberry muffin
+1 can cinnamon rolls => ?cinnamon roll
+
+# The kind said after the food, and prep that only looks like one.
+1 cup rice, wild => wild rice
+1 cup rice (wild), rinsed => wild rice
+1 cup sugar, brown => brown sugar
+1 onion, red, sliced => red onion
+2 tomatoes, diced => tomato
+1 cup rice, cooked => rice

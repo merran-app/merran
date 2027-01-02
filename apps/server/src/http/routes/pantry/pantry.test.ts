@@ -139,6 +139,11 @@ beforeAll(async () => {
         "1 green bell pepper",
       ],
     },
+    {
+      name: "Chicken Wild Rice Soup",
+      ingredients: ["1 cup rice, wild", "1 lb chicken thighs"],
+    },
+    { name: "Plain Rice", ingredients: ["1 cup rice"] },
   ]) {
     const res = await kyle.post("/api/recipes", {
       servings: 4,
@@ -421,6 +426,29 @@ describe("the list counts on what's at home", () => {
     expect(await listed("green bell pepper")).toMatchObject({ amount: "1" })
     await clearAll()
   })
+
+  test("not on something that only has a food's name in it", async () => {
+    // Cereal at home isn't rice, and rice isn't wild rice.
+    await add("Rice crispy")
+    await plan({
+      date: day(0),
+      meal: "dinner",
+      recipe: ids["Chicken Wild Rice Soup"],
+    })
+    await plan({ date: day(1), meal: "dinner", recipe: ids["Plain Rice"] })
+    expect((await fromPlan()).inPantry).toEqual([])
+    expect(await listed("wild rice")).toMatchObject({ amount: "1 cup" })
+    expect(await listed("rice")).toMatchObject({ amount: "1 cup" })
+    await clearAll()
+
+    // Nor is cereal on the list added up with a recipe's rice.
+    await kyle.post("/api/list/items", { text: "Rice crunchers" })
+    await plan({ date: day(1), meal: "dinner", recipe: ids["Plain Rice"] })
+    await fromPlan()
+    expect(await listed("Rice crunchers")).toMatchObject({ amount: "" })
+    expect(await listed("rice")).toMatchObject({ amount: "1 cup" })
+    await clearAll()
+  })
 })
 
 describe("cooking", () => {
@@ -504,6 +532,8 @@ describe("using soon", () => {
         ids["Lemon Chicken"],
         ids["Chicken Stir Fry"],
         ids["Pepper Hash"],
+        ids["Chicken Wild Rice Soup"],
+        ids["Plain Rice"],
       ],
     })
     const [idea] = (await res.json()).suggestions

@@ -55,6 +55,8 @@ What goes back is that meal's share, so taking the meal off the plan takes it of
 :::note[Available in alpha.6: covered at home]
 Under the list, **Covered at home** names what the list counted on from the pantry for meals still to come, and so left off. Choose **Show** to see each food: how much is at home, which meals it's for, and how much is still on the list when the pantry covers only part. With several lists, each food shows under the list it would go on.
 
+Something at home counts when it's the same food, or a kind of it: a green bell pepper covers a recipe's bell pepper. A product that only has a food's name in it doesn't, so Rice Krispies don't cover rice, and neither does rice cover wild rice.
+
 If something isn't really there, choose **Not at home**. It's marked used up, and what those meals counted on goes on the list, with **Undo**. Always-on-hand staples those meals use are named on a line of their own, with **Change**.
 
 After **Add from plan**, the message's **See what's covered** opens this section. Food bought for a meal and put away isn't listed here: it wasn't what kept anything off the list.

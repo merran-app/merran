@@ -1,4 +1,5 @@
-import { findFood, singular } from "../foods/vocabulary.ts"
+import { saysMoreThanFood } from "../foods/whole-name.ts"
+import { findFood, foodFacts, singular } from "../foods/vocabulary.ts"
 import { bareFood, parseIngredient } from "../ingredients/parse.ts"
 import { aisleByWords } from "./aisles.ts"
 
@@ -11,7 +12,7 @@ import { aisleByWords } from "./aisles.ts"
  * Bumped whenever keys are made differently, so the ones the server keeps
  * (on lists, in the pantry, for aisles and store products) are made again.
  */
-export const FOOD_KEYS_VERSION = 11
+export const FOOD_KEYS_VERSION = 12
 
 /** Words that describe a size or freshness, not a different thing to buy. */
 const DESCRIPTORS =
@@ -200,12 +201,35 @@ export function shoppingName(food: string) {
 }
 
 /**
+ * The food something is by its whole name, as it's typed on the list or
+ * into the pantry, or read off a receipt. Words after the food that Merran
+ * can't account for make it something else ("rice crispy bites" aren't
+ * rice), so it's a food of its own. A recipe line is read more loosely
+ * (`lineFood`): it says what to do with a food as well as what it is.
+ */
+export function namedFood(name: string): { name: string; key: string } {
+  const found = named(name)
+  if (!found.known || !saysMoreThanFood(tidied(name))) return found
+  const whole = tidied(name)
+  return { name: whole, key: plainKey(whole) }
+}
+
+/**
  * A food's name and key: a food Merran knows by the words that named it
  * and its own key ("King Arthur Unbleached All-Purpose Flour" is
  * "All-Purpose Flour", all-purpose flour); else the tidied words and their
  * plain form.
  */
 function named(food: string): { name: string; key: string; known: boolean } {
+  const name = tidied(food)
+  const known = findFood(name)
+  if (known) return { ...known, known: true }
+  const shown = withoutPrep(name).replace(/\s+/g, " ").trim() || food
+  return { name: shown, key: plainKey(shown), known: false }
+}
+
+/** A food's words without what isn't its name: brackets, how much, a choice. */
+function tidied(food: string) {
   let name = noBrackets(food).replace(/\*+/g, "").replace(/\s+/g, " ").trim()
   name = name.replace(LABEL, "").replace(DONE_AFTER, "")
   name = bareFood(name.replace(HOW_MUCH, "").trim())
@@ -216,11 +240,35 @@ function named(food: string): { name: string; key: string; known: boolean } {
   }
   // "Large eggs and 2 large yolks": the first, which says what it is.
   name = name.replace(/\s+(?:and|plus)\s+\d.*$/i, "")
-  name = firstChoice(name)
-  const known = findFood(name)
-  if (known) return { ...known, known: true }
-  const shown = withoutPrep(name).replace(/\s+/g, " ").trim() || food
-  return { name: shown, key: plainKey(shown), known: false }
+  return firstChoice(name)
+}
+
+/** What's done to a food, said in its note: not which food it is. */
+const DONE_TO_IT = /^(?:roasted|toasted|cooked|grilled|browned|canned)\b/i
+
+/**
+ * The food a parsed line names, with the kind said after it: "rice, wild"
+ * and "rice (wild)" are wild rice, "sugar, brown" brown sugar. Only when
+ * the two together are a food's whole name, and not for prep: "tomatoes,
+ * diced" are fresh, where diced tomatoes come in a can.
+ */
+function foodOfLine(parsed: ReturnType<typeof parseIngredient>) {
+  const found = named(parsed.food ?? parsed.text)
+  if (!found.known || !parsed.food || !parsed.note) return found
+  for (const note of parsed.note.split(",")) {
+    const kind = note.trim()
+    if (!kind || PREP.test(`${kind} `) || DONE_TO_IT.test(kind)) continue
+    const together = `${kind} ${found.name}`
+    const whole = findFood(together)
+    if (
+      whole?.name === together &&
+      whole.key !== found.key &&
+      foodFacts(whole.key)
+    ) {
+      return { ...whole, known: true }
+    }
+  }
+  return found
 }
 
 /**
@@ -238,7 +286,7 @@ export function lineFood(line: string) {
  */
 export function foodInLine(line: string) {
   const parsed = parseIngredient(line)
-  const found = named(parsed.food ?? parsed.text)
+  const found = foodOfLine(parsed)
   return found.name ? found : null
 }
 
@@ -267,7 +315,7 @@ const SHARED_KIND = /^(?:dried|frozen|ground|smoked)\s+/i
  */
 export function lineFoods(line: string): LineFood[] {
   const parsed = parseIngredient(line)
-  const whole = named(parsed.food ?? parsed.text)
+  const whole = foodOfLine(parsed)
   if (!whole.name) return []
   return (
     partedFoods(parsed) ?? [
