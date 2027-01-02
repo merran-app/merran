@@ -1,4 +1,4 @@
-import { foodKey, plainKey, shoppingName } from "../list/food.ts"
+import { namedFood, plainKey } from "../list/food.ts"
 import { FOODS } from "./data/foods.ts"
 
 // A household's own names for foods (docs/foods.md), which win over the
@@ -39,10 +39,11 @@ export function foodsToChoose(): string[] {
 /** Whether a food key is one Merran knows. */
 export const isKnownFood = (key: string) => Object.hasOwn(FOODS, key)
 
-/** `foodKey` for a household, with its own names. */
+/**
+ * The key of something by its whole name, for a household, with its own
+ * names: what the list and the pantry keep it by.
+ */
 export function foodKeyIn(food: string, aliases: FoodAliases): string {
-  const key = foodKey(food)
-  return aliases.size === 0
-    ? key
-    : householdKey(shoppingName(food), key, aliases)
+  const { name, key } = namedFood(food)
+  return householdKey(name, key, aliases)
 }

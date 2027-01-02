@@ -149,6 +149,15 @@ const MADE_INTO = new Set([
   "wrapper",
   "stock",
   "broth",
+  "treat",
+  "puff",
+  "roll",
+  "nugget",
+  "jerky",
+  "muffin",
+  "waffle",
+  "popsicle",
+  "bisque",
 ])
 
 /**
@@ -301,13 +310,14 @@ export function knownFoods(): string[] {
 /**
  * The food Merran knows that a key is about: the key itself, or without
  * the kind before it ("gluten-free flour" is about flour, "dark brown
- * sugar" brown sugar). Undefined for a food it doesn't know.
+ * sugar" brown sugar). Undefined for a food it doesn't know, and for one
+ * thing made with another: "mac and cheese" isn't about cheese.
  */
 export function knownKey(key: string): string | undefined {
   for (let rest = key; ;) {
     if (FOODS[rest]) return rest
     const space = rest.indexOf(" ")
-    if (space < 0) return undefined
+    if (space < 0 || rest.startsWith("and ")) return undefined
     rest = rest.slice(space + 1)
   }
 }
@@ -404,6 +414,15 @@ export function foodName(key: string, language = "en") {
  * eggs"). Null when no known food is in them.
  */
 export function findFood(text: string, language = "en"): FoodFound | null {
+  const found = locateFood(text, language)
+  return found && { key: found.key, name: found.name }
+}
+
+/** `findFood`, with the words said around the food as they're matched. */
+export function locateFood(
+  text: string,
+  language = "en"
+): (FoodFound & { before: string[]; after: string[] }) | null {
   const vocabulary = VOCABULARIES[language] ?? VOCABULARIES.en!
   const all = tokens(text)
   // Brands' words are skipped, and noted where they name a food.
@@ -423,7 +442,9 @@ export function findFood(text: string, language = "en"): FoodFound | null {
       const words = all.slice(at, at + size)
       if (words.length < size) continue
       const key = vocabulary.means.get(words.map((word) => word.form).join(" "))
-      if (key) return { key, name: foodName(key, language) }
+      if (key) {
+        return { key, name: foodName(key, language), before: [], after: [] }
+      }
     }
   }
 
@@ -519,5 +540,9 @@ export function findFood(text: string, language = "en"): FoodFound | null {
   return {
     key: `${kind}${best.key}`,
     name: text.slice(kept[first]!.start, last.end),
+    before: kept.slice(0, first).map((word) => word.form),
+    after: kept
+      .slice(best.at + best.size, cut >= 0 ? cut : undefined)
+      .map((word) => word.form),
   }
 }

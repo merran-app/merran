@@ -100,9 +100,13 @@ The parser does the amount, unit and notes as before (brackets, nested or left o
 2. **The known name that ends last, and of those the longest.** English puts the food last, so "vanilla ice cream" is ice cream, "chicken sausage" sausage and "whole-milk ricotta" ricotta, while overlapping names go to the longer ("cream cheese", "King Arthur Unbleached All-Purpose Flour" is all-purpose flour).
 3. **Not past "with", "in" or "from"** once a food is named, since what follows is about it: "diced tomatoes with green chiles" is diced tomatoes, "tuna in oil" tuna, "lemon juice from 1 lemon" lemon juice. A name that runs past the word ("chipotles in adobo") still counts.
 4. **A kind said with what it's a kind of** is the kind: "provolone cheese" is provolone, "kielbasa sausage" kielbasa.
-5. **Nothing, when the word after it makes it something else:** seasoning, sauce, mix, paste, soup, syrup, extract, powder, seed, stock, cereal, wrapper and the like. "Salt and vinegar seasoning" isn't vinegar, "celery seed" isn't celery, "egg roll wrappers" aren't eggs, so they're foods it doesn't know (or foods of their own) rather than the wrong food. Unless the word only says it again: "sriracha sauce", "miso paste", "taco seasoning mix".
+5. **Nothing, when the word after it makes it something else:** seasoning, sauce, mix, paste, soup, syrup, extract, powder, seed, stock, cereal, wrapper, treat, muffin and the like. "Salt and vinegar seasoning" isn't vinegar, "celery seed" isn't celery, "egg roll wrappers" aren't eggs, so they're foods it doesn't know (or foods of their own) rather than the wrong food. Unless the word only says it again: "sriracha sauce", "miso paste", "taco seasoning mix".
 6. **The word before it, when it makes a different thing to buy:** dried, frozen, smoked, ground, powdered, pickled, roasted, sweet, hot, dark, light, vegan ("dried oregano", "dark brown sugar"); a color, for fruit and vegetables ("red grape"); dairy-free, gluten-free and the like, which matter for allergies ("dairy-free milk" isn't milk). These make the key, like "dried oregano". A size stays in the name for a food sold by size ("large eggs") but not in its key. "Peppers", more than one, are bell peppers: black pepper never is.
 7. **Otherwise** the tidied words and their plain form, as before. These are the lines the coverage report lists.
+
+A kind said after the food is part of it: "rice, wild" and "rice (wild)" are wild rice, "sugar, brown" brown sugar, when the two together are a food's whole name. Not prep: "tomatoes, diced" are fresh tomatoes, where diced tomatoes come in a can.
+
+**A whole name is read more strictly than a recipe line** (January 1, 2027). What's typed on the list or into the pantry, or read off a receipt, is only a food when every word after that food is accounted for: how it's cut, packed, sold or kept ("rice 5 lb bag", "butter unsalted"). Any other word makes it a food of its own ("rice crunchers", "honey nut cheerios"), and so does another thing with it ("mac and cheese"). Before, "Rice crispy" at home counted as rice, and the list left rice off. When in doubt it's kept apart, since buying something twice is a smaller mistake than not having it; "Same as…" joins what should be joined. It's `namedFood` (`list/food.ts`) and `foods/whole-name.ts`; recipe lines stay loose, since they also say what to do with a food.
 
 A choice shares its food when that's a food Merran knows and the first choice is part of it, or isn't a food at all: "sunflower or vegetable oil" is sunflower oil, "low-sodium chicken or vegetable broth" chicken broth, "fresh or frozen blueberries" blueberries, but "mayonnaise or plain Greek yogurt" is mayonnaise and "honey or golden syrup" honey. Two whole names are the first ("thickened cream / heavy cream"), and "canola or other neutral oil" is canola oil.
 
@@ -122,6 +126,7 @@ A parent is for matching what's at home and what's needed, never for joining lin
 
 - **The list keeps kinds apart:** red and green bell peppers are two lines, and their own products at the store.
 - **The pantry can cover a parent with a kind:** a recipe's "bell pepper" uses the green bell pepper at home, and "uses up" counts it. Not the other way: a recipe's green bell pepper isn't met by a red one.
+- **Wild rice isn't a kind of rice** (January 1, 2027): it cooks for far longer, so rice at home doesn't cover it, nor it rice.
 - **Prices and costs use the food's own product,** then its parent's when it has none.
 
 ## A household's own

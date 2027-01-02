@@ -62,6 +62,7 @@ export const FOODS: Readonly<Record<string, FoodFacts>> = {
     fdc: 170393,
   },
   cauliflower: { aisle: "produce", fdc: 169986 },
+  "cauliflower rice": { aisle: "produce" },
   celery: { aisle: "produce", fdc: 169988 },
   chard: { aisle: "produce", fdc: 169991 },
   cherry: { aisle: "produce", fdc: 171719 },
@@ -439,6 +440,7 @@ export const FOODS: Readonly<Record<string, FoodFacts>> = {
   },
   yogurt: { aisle: "dairy-eggs", gramsPerCup: 245, fdc: 170886 },
   "almond milk": { aisle: "dairy-eggs", gramsPerCup: 242, fdc: 174832 },
+  "rice milk": { aisle: "dairy-eggs" },
   "oat milk": { aisle: "dairy-eggs", gramsPerCup: 242, fdc: 2257046 },
   "whipped cream": { aisle: "dairy-eggs", fdc: 170860 },
   margarine: { aisle: "dairy-eggs", fdc: 172346 },
@@ -716,6 +718,10 @@ export const FOODS: Readonly<Record<string, FoodFacts>> = {
   quinoa: { aisle: "pantry", fdc: 168874 },
   "ramen noodle": { aisle: "international", fdc: 171177 },
   rice: { aisle: "pantry", gramsPerCup: 190, fdc: 168877 },
+  "black rice": { aisle: "pantry", parent: "rice" },
+  "glutinous rice": { aisle: "pantry", parent: "rice" },
+  "sushi rice": { aisle: "pantry", parent: "rice" },
+  "rice paper": { aisle: "international" },
   "rice noodle": { aisle: "international", fdc: 169742 },
   rigatoni: { aisle: "pantry", parent: "pasta", fdc: 169736 },
   spaghetti: { aisle: "pantry", parent: "pasta", fdc: 169736 },
@@ -727,9 +733,10 @@ export const FOODS: Readonly<Record<string, FoodFacts>> = {
     gramsPerCup: 190,
     fdc: 168877,
   },
+  // Not a kind of rice: a grass seed that cooks far longer, so neither
+  // stands in for the other.
   "wild rice": {
     aisle: "pantry",
-    parent: "rice",
     gramsPerCup: 190,
     fdc: 169726,
   },
@@ -783,6 +790,8 @@ export const FOODS: Readonly<Record<string, FoodFacts>> = {
   "wonton wrapper": { aisle: "international", fdc: 172802 },
   dashi: { aisle: "international" },
   chestnut: { aisle: "snacks", fdc: 170575 },
+  "water chestnut": { aisle: "canned-jarred" },
+  "coconut water": { aisle: "beverages" },
   "mung bean": { aisle: "pantry", fdc: 174256 },
   "pickling lime": { aisle: "pantry" },
 
