@@ -532,6 +532,8 @@ describe("using soon", () => {
         ids["Lemon Chicken"],
         ids["Chicken Stir Fry"],
         ids["Pepper Hash"],
+        ids["Chicken Wild Rice Soup"],
+        ids["Plain Rice"],
       ],
     })
     const [idea] = (await res.json()).suggestions
